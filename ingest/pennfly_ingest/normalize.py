@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from shapely import make_valid
-from shapely.geometry import MultiPolygon, Polygon, mapping, shape
+from shapely.geometry import MultiPolygon, Point, Polygon, mapping, shape
 from shapely.geometry.base import BaseGeometry
 
 # Pennsylvania's extent in WGS84 with a small margin. Anything outside means a CRS mix-up.
@@ -35,7 +35,7 @@ def in_pa(geom: BaseGeometry) -> bool:
     return minx >= x0 and miny >= y0 and maxx <= x1 and maxy <= y1
 
 
-def normalize_feature(feature: dict, keep: list[str]) -> tuple[dict | None, list[str]]:
+def normalize_feature(feature: dict, keep: list[str], *, point: bool = False) -> tuple[dict | None, list[str]]:
     """Return (clean feature or None, notes). Repairs invalid rings; drops empty geometry."""
     notes: list[str] = []
     geom_json = feature.get("geometry")
@@ -45,14 +45,14 @@ def normalize_feature(feature: dict, keep: list[str]) -> tuple[dict | None, list
     if not geom.is_valid:
         geom = make_valid(geom)
         notes.append("repaired")
-    mp = polygonal(geom)
-    if mp is None or mp.is_empty:
+    clean_geom = (geom if isinstance(geom, Point) else None) if point else polygonal(geom)
+    if clean_geom is None or clean_geom.is_empty:
         return None, notes + ["empty after repair"]
-    if not in_pa(mp):
-        raise ValidationError(f"feature outside PA bbox {mp.bounds}: CRS problem? props={feature.get('properties')}")
+    if not in_pa(clean_geom):
+        raise ValidationError(f"feature outside PA bbox {clean_geom.bounds}: CRS problem? props={feature.get('properties')}")
     props = feature.get("properties") or {}
     clean = {k: props.get(k) for k in keep}
-    return {"type": "Feature", "properties": clean, "geometry": mapping(mp), "bbox": list(mp.bounds)}, notes
+    return {"type": "Feature", "properties": clean, "geometry": mapping(clean_geom), "bbox": list(clean_geom.bounds)}, notes
 
 
 def check_layer(name: str, features: list[dict], min_count: int, max_count: int | None = None) -> None:

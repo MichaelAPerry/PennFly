@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildIndex, checkPoint, NOT_CHECKED, SOURCES } from '../../core/src/index.js';
-import { firstSymbolLayerId, parsePoint, provenanceView, targetZoom, verdictView } from '../view.js';
+import { airspaceView, ceilingBandFilter, stadiumCircles, firstSymbolLayerId, parsePoint, provenanceView, targetZoom, verdictView } from '../view.js';
 
 test('overlays go below the first symbol layer or append when there are no symbols', () => {
   const background = { id: 'background', type: 'background' };
@@ -56,7 +56,9 @@ test('an outside-state result retains the core headline and airspace warning', (
   assert.equal(view.headline, result.headline);
   assert.equal(view.county, 'Unavailable');
   assert.deepEqual(view.rules, []);
-  assert.deepEqual(view.airspace, { label: 'Airspace not checked yet', url: result.airspace.b4ufly });
+  assert.equal(view.airspace.label, 'Airspace unavailable');
+  assert.ok(view.airspace.lines.length);
+  assert.deepEqual(view.airspace.links[2], ['B4UFLY', result.airspace.links.b4ufly]);
 });
 
 test('provenance includes the landing page, agency credit, and published dates', () => {
@@ -70,4 +72,46 @@ test('provenance includes the landing page, agency credit, and published dates',
     fetched: '2026-12-04', url: 'https://data-pennshare.opendata.arcgis.com/',
     attribution: 'Data: Pennsylvania Department of Transportation.',
   });
+});
+
+test('airspace view displays a zero ceiling, airport status, AIRAC and official links', () => {
+  const { links } = checkPoint({ lat: 0, lon: 0 }, buildIndex({})).airspace;
+  const view = airspaceView({
+    checked: true, class_at_surface: 'D', facility: { names: ['Example'], icao: ['KTST'] },
+    laanc: { ceiling_ft: 0, airports: [{ name: 'Example', icao: 'KTST', laanc: true },
+      { name: 'Other', faaid: 'TST', laanc: false }] },
+    airac: { effective: '2026-11-26', next: '2026-12-24' }, links,
+  });
+  assert.equal(view.label, 'Class D at the surface');
+  assert.deepEqual(view.lines, [
+    'Example · KTST', 'UAS Facility Map ceiling: 0 ft AGL', 'Example · KTST · LAANC available',
+    'Other · TST · LAANC unavailable', 'AIRAC effective 2026-11-26 · Next 2026-12-24',
+  ]);
+  assert.deepEqual(view.links.map(([, url]) => url), [links.laanc_providers, links.dronezone, links.b4ufly, links.tfr]);
+});
+
+test('FAA provenance includes AIRAC dates and latest facility map effective date', () => {
+  const [entry] = provenanceView({ layers: { faa_uasfm: {
+    airac_effective: '2026-11-26', airac_next: '2026-12-24', map_eff_max: '2026-11-26',
+  } } });
+  assert.equal(entry.airac, 'AIRAC effective 2026-11-26 · Next 2026-12-24');
+  assert.equal(entry.mapEffective, 'Latest facility map effective date 2026-11-26');
+});
+
+test('ceiling bands cover 0 to 400 feet without overlap', () => {
+  assert.deepEqual([0, 1, 2, 3].map(index => ceilingBandFilter(index).slice(1).map(expr => expr[2])),
+    [[0, 0], [1, 100], [101, 399], [400, 400]]);
+});
+
+test('stadium circles use point geometry and close the 3 NM ring', () => {
+  const properties = { NAME: 'Example' };
+  const [feature] = stadiumCircles({ features: [
+    { geometry: { type: 'Point', coordinates: [-77, 40] }, properties },
+  ] }, 5556).features;
+  assert.equal(feature.geometry.type, 'Polygon');
+  assert.equal(feature.properties, properties);
+  const [ring] = feature.geometry.coordinates;
+  assert.equal(ring.length, 65);
+  assert.deepEqual(ring[64], ring[0]);
+  assert.ok(Math.abs(ring[0][1] - (40 + 5.556 / 111.195)) < 0.000001);
 });

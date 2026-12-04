@@ -87,20 +87,22 @@
       "rule": "dcnr.state_forest"
     },
     {
-      "name": "Beaver Stadium lot, State College (no state land)",
+      "name": "Beaver Stadium lot (no land rule; Class D + stadium warning)",
       "lat": 40.8122,
       "lon": -77.8561,
-      "verdict": "ok",
+      "verdict": "check",
       "rule": "none.state_land",
       "county": "CENTRE"
     },
     {
-      "name": "PA Capitol, Harrisburg (no state land rule)",
+      "name": "PA Capitol, Harrisburg (no land rule; Capital City Class D)",
       "lat": 40.2644,
       "lon": -76.8836,
-      "verdict": "ok",
+      "verdict": "check",
       "rule": "none.state_land",
-      "county": "DAUPHIN"
+      "county": "DAUPHIN",
+      "airspace_class": "D",
+      "laanc_ceiling_ft": 200
     },
     {
       "name": "Baltimore, MD (outside PA)",
@@ -152,11 +154,92 @@
       "place": "Upper Delaware Scenic and Recreational River"
     },
     {
-      "name": "Independence Hall (city-owned, NPS-administered)",
+      "name": "Independence Hall (city-owned NPS parcel; FAA Independence Mall security restriction)",
       "lat": 39.9489,
       "lon": -75.15,
-      "verdict": "check",
+      "verdict": "restricted",
       "rule": "nps.public_tract"
+    },
+    {
+      "name": "Philadelphia Intl terminal (Class B, LAANC ceiling 0)",
+      "lat": 39.8744,
+      "lon": -75.2424,
+      "verdict": "check",
+      "rule": "faa.controlled",
+      "airspace_class": "B",
+      "laanc_ceiling_ft": 0
+    },
+    {
+      "name": "Tinicum, 3 mi west of PHL (Class B, LAANC 100 ft)",
+      "lat": 39.87,
+      "lon": -75.3,
+      "verdict": "check",
+      "rule": "faa.controlled",
+      "airspace_class": "B",
+      "laanc_ceiling_ft": 100
+    },
+    {
+      "name": "Harrisburg Intl (Class C)",
+      "lat": 40.1935,
+      "lon": -76.7634,
+      "verdict": "check",
+      "rule": "faa.controlled",
+      "airspace_class": "C"
+    },
+    {
+      "name": "State College Regional airport (Class D)",
+      "lat": 40.8493,
+      "lon": -77.8487,
+      "verdict": "check",
+      "rule": "faa.controlled",
+      "airspace_class": "D",
+      "laanc_ceiling_ft": 0
+    },
+    {
+      "name": "Beaver Stadium (Class D 250 ft + stadium TFR warning)",
+      "lat": 40.8122,
+      "lon": -77.8561,
+      "verdict": "check",
+      "rule": "faa.stadium",
+      "airspace_class": "D",
+      "laanc_ceiling_ft": 250
+    },
+    {
+      "name": "Letterkenny Army Depot (national security restriction)",
+      "lat": 40.02077,
+      "lon": -77.69888,
+      "verdict": "restricted",
+      "rule": "faa.nsufr"
+    },
+    {
+      "name": "USP Allenwood (national security restriction)",
+      "lat": 41.13042,
+      "lon": -76.92465,
+      "verdict": "restricted",
+      "rule": "faa.nsufr"
+    },
+    {
+      "name": "Fort Indiantown Gap, R-5802B (restricted area to the surface)",
+      "lat": 40.42834,
+      "lon": -76.67831,
+      "verdict": "restricted",
+      "rule": "faa.sua.restricted"
+    },
+    {
+      "name": "PNC Park area, downtown Pittsburgh (Class G under the Class B shelf, stadium warning)",
+      "lat": 40.4406,
+      "lon": -79.9959,
+      "verdict": "check",
+      "rule": "faa.stadium",
+      "airspace_class": "G"
+    },
+    {
+      "name": "Independence Mall security restriction",
+      "lat": 39.9489,
+      "lon": -75.15,
+      "verdict": "restricted",
+      "rule": "faa.nsufr",
+      "place": "Independence Mall"
     }
   ]
 }

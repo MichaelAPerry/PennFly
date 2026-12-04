@@ -17,8 +17,11 @@ for (const p of points) {
   test(`known point: ${p.name}`, { skip: ready ? false : 'no data/dist: run the ingest first' }, () => {
     const r = checkPoint({ lat: p.lat, lon: p.lon }, index);
     assert.equal(r.verdict, p.verdict, r.headline);
-    if (p.rule) assert.equal(r.rules[0].id, p.rule);
-    if (p.place) assert.equal(r.rules[0].place, p.place);
+    // A place's own rule may not be first once airspace rules apply, so look for it anywhere in the list.
+    const rule = p.rule ? r.rules.find((x) => x.id === p.rule && (!p.place || x.place === p.place)) : null;
+    if (p.rule) assert.ok(rule, `expected rule ${p.rule}${p.place ? ` at ${p.place}` : ''}; got ${r.rules.map((x) => `${x.id}@${x.place}`).join(', ')}`);
+    if (p.airspace_class) assert.equal(r.airspace.class_at_surface, p.airspace_class);
+    if ('laanc_ceiling_ft' in p) assert.equal(r.airspace.laanc?.ceiling_ft ?? null, p.laanc_ceiling_ft);
     if ('county' in p) assert.equal(r.county, p.county);
   });
 }

@@ -14,12 +14,16 @@ class ArcGISError(RuntimeError):
     pass
 
 
-def _get(session: requests.Session, url: str, params: dict, tries: int = 4) -> dict:
+def _get(session: requests.Session, url: str, params: dict, tries: int = 6) -> dict:
     params = {**params, "f": params.get("f", "json")}
     last: Exception | None = None
     for attempt in range(tries):
         try:
-            r = session.get(url, params=params, timeout=120)
+            # Queries go by POST: long objectIds/outFields lists overflow the GET URL limit (FAA answers 404).
+            if url.endswith("/query"):
+                r = session.post(url, data=params, timeout=120)
+            else:
+                r = session.get(url, params=params, timeout=120)
             r.raise_for_status()
             data = r.json()
             if isinstance(data, dict) and "error" in data:
@@ -47,12 +51,20 @@ def upstream_edit_ms(info: dict) -> int | None:
     return ei.get("dataLastEditDate") or ei.get("lastEditDate")
 
 
-def fetch_features(s: requests.Session, url: str, where: str, out_fields: list[str]) -> list[dict]:
+def fetch_features(s: requests.Session, url: str, where: str, out_fields: list[str], *, envelope: tuple[float, float, float, float] | None = None) -> list[dict]:
     """Every feature matching `where`, as GeoJSON features in EPSG:4326.
 
     Pages by object id rather than resultOffset, because not every MapServer supports pagination.
     """
-    ids = _get(s, f"{url}/query", {"where": where, "returnIdsOnly": "true"}).get("objectIds") or []
+    filters = {"where": where}
+    if envelope is not None:
+        filters.update(
+            geometry=",".join(map(str, envelope)),
+            geometryType="esriGeometryEnvelope",
+            inSR="4326",
+            spatialRel="esriSpatialRelIntersects",
+        )
+    ids = _get(s, f"{url}/query", {**filters, "returnIdsOnly": "true"}).get("objectIds") or []
     ids.sort()
     features: list[dict] = []
     for i in range(0, len(ids), CHUNK):

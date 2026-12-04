@@ -18,7 +18,7 @@
       ],
       "landing_page": "https://pa-geo-data-pennmap.hub.arcgis.com/datasets/PAGame::state-game-lands-boundaries",
       "fallback": "PASDA dataset 86 (PGC_StateGameland202301, January 2023 vintage): https://www.pasda.psu.edu/uci/DataSummary.aspx?dataset=86",
-      "attribution": "Data: Pennsylvania Game Commission. Converted to WGS84 GeoJSON by PennFly; geometry repaired with shapely make_valid where invalid; no other changes.",
+      "attribution": "Data: Pennsylvania Game Commission. Converted to WGS84 GeoJSON by PennFly; geometry repaired with shapely make_valid where invalid; no other changes. Outlines simplified by about 1 m to keep the web map small.",
       "license": "PGC data-use terms: PGC must be cited in any derived product, modifications must be described, provided as-is.",
       "date_field": "last_edited_date"
     },
@@ -36,7 +36,7 @@
         "WEBLINK"
       ],
       "landing_page": "https://newdata-dcnr.opendata.arcgis.com/datasets/DCNR::pennsylvania-state-park-boundaries",
-      "attribution": "Data: Pennsylvania Department of Conservation and Natural Resources. Converted to WGS84 GeoJSON by PennFly.",
+      "attribution": "Data: Pennsylvania Department of Conservation and Natural Resources. Converted to WGS84 GeoJSON by PennFly. Outlines simplified by about 1 m to keep the web map small.",
       "license": "DCNR open data; intended for demonstration, education, planning and monitoring; not survey-grade."
     },
     "state_forests": {
@@ -56,7 +56,7 @@
         "LastEditedDate"
       ],
       "landing_page": "https://newdata-dcnr.opendata.arcgis.com/",
-      "attribution": "Data: Pennsylvania Department of Conservation and Natural Resources. Converted to WGS84 GeoJSON by PennFly; only Bureau of Forestry-managed parcels kept.",
+      "attribution": "Data: Pennsylvania Department of Conservation and Natural Resources. Converted to WGS84 GeoJSON by PennFly; only Bureau of Forestry-managed parcels kept. Outlines simplified by about 1 m to keep the web map small.",
       "license": "DCNR open data; intended for demonstration, education, planning and monitoring; not survey-grade.",
       "date_field": "LastEditedDate"
     },
@@ -73,7 +73,7 @@
         "DISTRICT_NO"
       ],
       "landing_page": "https://data-pennshare.opendata.arcgis.com/",
-      "attribution": "Data: Pennsylvania Department of Transportation. Converted to WGS84 GeoJSON by PennFly.",
+      "attribution": "Data: Pennsylvania Department of Transportation. Converted to WGS84 GeoJSON by PennFly. Outlines simplified by about 1 m to keep the web map small.",
       "license": "PennDOT open data."
     },
     "nps_boundaries": {
@@ -90,7 +90,7 @@
         "STATE"
       ],
       "landing_page": "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/NPS_Land_Resources_Division_Boundary_and_Tract_Data_Service/FeatureServer",
-      "attribution": "Data: National Park Service, Land Resources Division. Converted to WGS84 GeoJSON and clipped to the Pennsylvania bounding box by PennFly.",
+      "attribution": "Data: National Park Service, Land Resources Division. Converted to WGS84 GeoJSON and clipped to the Pennsylvania bounding box by PennFly. Outlines simplified by about 1 m to keep the web map small.",
       "license": "US federal government data, public domain."
     },
     "nps_tracts": {
@@ -108,35 +108,155 @@
         "STATENAME"
       ],
       "landing_page": "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/NPS_Land_Resources_Division_Boundary_and_Tract_Data_Service/FeatureServer",
-      "attribution": "Data: National Park Service, Land Resources Division. Converted to WGS84 GeoJSON and clipped to the Pennsylvania bounding box by PennFly.",
+      "attribution": "Data: National Park Service, Land Resources Division. Converted to WGS84 GeoJSON and clipped to the Pennsylvania bounding box by PennFly. Outlines simplified by about 1 m to keep the web map small.",
       "license": "US federal government data, public domain."
     },
     "faa_class_airspace": {
-      "phase": 3,
+      "phase": 1,
       "title": "Class B/C/D/E airspace",
       "agency": "FAA Aeronautical Information Services",
-      "dataset": "Class_Airspace feature service (FAA ADDS). Refreshes on the 56-day AIRAC cycle.",
+      "dataset": "Class_Airspace",
       "url": "https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/Class_Airspace/FeatureServer/0",
-      "attribution": "Data: FAA Aeronautical Information Services.",
-      "license": "US federal government data, public domain."
+      "landing_page": "https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/Class_Airspace/FeatureServer/0",
+      "attribution": "Data: FAA Aeronautical Information Services. Outlines simplified by about 1 m to keep the web map small.",
+      "license": "US federal government data, public domain.",
+      "out_fields": [
+        "CLASS",
+        "LOCAL_TYPE",
+        "NAME",
+        "ICAO_ID",
+        "LOWER_VAL",
+        "LOWER_UOM",
+        "LOWER_CODE",
+        "UPPER_VAL",
+        "UPPER_CODE"
+      ],
+      "where": "CLASS IN ('B','C','D','E')"
     },
     "faa_uasfm": {
-      "phase": 3,
+      "phase": 1,
       "title": "UAS Facility Maps (LAANC grid ceilings)",
-      "agency": "FAA",
-      "dataset": "FAA_UAS_FacilityMap_Data feature service. Refreshes on the 56-day AIRAC cycle.",
+      "agency": "FAA Aeronautical Information Services",
+      "dataset": "FAA_UAS_FacilityMap_Data",
       "url": "https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/FAA_UAS_FacilityMap_Data/FeatureServer/0",
-      "attribution": "Data: FAA.",
-      "license": "US federal government data, public domain."
+      "landing_page": "https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/FAA_UAS_FacilityMap_Data/FeatureServer/0",
+      "attribution": "Data: FAA Aeronautical Information Services. Outlines simplified by about 1 m to keep the web map small.",
+      "license": "US federal government data, public domain.",
+      "out_fields": [
+        "CEILING",
+        "MAP_EFF",
+        "ARPT_COUNT",
+        "APT1_FAAID",
+        "APT1_ICAO",
+        "APT1_NAME",
+        "APT1_LAANC",
+        "APT2_FAAID",
+        "APT2_ICAO",
+        "APT2_NAME",
+        "APT2_LAANC",
+        "APT3_FAAID",
+        "APT3_ICAO",
+        "APT3_NAME",
+        "APT3_LAANC",
+        "APT4_FAAID",
+        "APT4_ICAO",
+        "APT4_NAME",
+        "APT4_LAANC",
+        "APT5_FAAID",
+        "APT5_ICAO",
+        "APT5_NAME",
+        "APT5_LAANC",
+        "AIRSPACE_1",
+        "AIRSPACE_2",
+        "AIRSPACE_3",
+        "AIRSPACE_4",
+        "AIRSPACE_5"
+      ]
     },
     "faa_nsufr": {
-      "phase": 3,
+      "phase": 1,
       "title": "National Security UAS Flight Restrictions (14 CFR 99.7)",
-      "agency": "FAA",
-      "dataset": "National_Security_UAS_Flight_Restrictions (service DoD_Mar_13), plus Part_Time_National_Security_UAS_Flight_Restrictions",
+      "agency": "FAA Aeronautical Information Services",
+      "dataset": "DoD_Mar_13",
       "url": "https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/DoD_Mar_13/FeatureServer/0",
-      "attribution": "Data: FAA.",
-      "license": "US federal government data, public domain."
+      "landing_page": "https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/DoD_Mar_13/FeatureServer/0",
+      "attribution": "Data: FAA Aeronautical Information Services. Outlines simplified by about 1 m to keep the web map small.",
+      "license": "US federal government data, public domain.",
+      "out_fields": [
+        "Proponent",
+        "Branch",
+        "Base",
+        "Facility",
+        "Reason",
+        "POC",
+        "Floor",
+        "Ceiling",
+        "County",
+        "FAA_ID"
+      ]
+    },
+    "faa_nsufr_part_time": {
+      "phase": 1,
+      "title": "Part-Time National Security UAS Flight Restrictions",
+      "agency": "FAA Aeronautical Information Services",
+      "dataset": "Part_Time_National_Security_UAS_Flight_Restrictions",
+      "url": "https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/Part_Time_National_Security_UAS_Flight_Restrictions/FeatureServer/0",
+      "landing_page": "https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/Part_Time_National_Security_UAS_Flight_Restrictions/FeatureServer/0",
+      "attribution": "Data: FAA Aeronautical Information Services. Outlines simplified by about 1 m to keep the web map small.",
+      "license": "US federal government data, public domain.",
+      "out_fields": [
+        "Proponent",
+        "Branch",
+        "Base",
+        "Facility",
+        "Reason",
+        "POC",
+        "Floor",
+        "Ceiling",
+        "County",
+        "FAA_ID",
+        "ALERTYPE",
+        "ACTIVETIME",
+        "ENDTIME",
+        "ADVISENOTE"
+      ]
+    },
+    "faa_sua": {
+      "phase": 1,
+      "title": "Special Use Airspace",
+      "agency": "FAA Aeronautical Information Services",
+      "dataset": "Special_Use_Airspace",
+      "url": "https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/Special_Use_Airspace/FeatureServer/0",
+      "landing_page": "https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/Special_Use_Airspace/FeatureServer/0",
+      "attribution": "Data: FAA Aeronautical Information Services. Outlines simplified by about 1 m to keep the web map small.",
+      "license": "US federal government data, public domain.",
+      "out_fields": [
+        "NAME",
+        "TYPE_CODE",
+        "LOWER_VAL",
+        "LOWER_UOM",
+        "LOWER_CODE",
+        "UPPER_VAL",
+        "TIMESOFUSE",
+        "CITY",
+        "CONT_AGENT"
+      ]
+    },
+    "faa_stadiums": {
+      "phase": 1,
+      "title": "Stadiums",
+      "agency": "FAA Aeronautical Information Services",
+      "dataset": "Stadiums",
+      "url": "https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/Stadiums/FeatureServer/0",
+      "landing_page": "https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/Stadiums/FeatureServer/0",
+      "attribution": "Data: FAA Aeronautical Information Services. Outlines simplified by about 1 m to keep the web map small.",
+      "license": "US federal government data, public domain.",
+      "out_fields": [
+        "NAME",
+        "CITY",
+        "STATE",
+        "STATUS_CODE"
+      ]
     }
   }
 }

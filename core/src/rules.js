@@ -31,6 +31,30 @@ export const SOURCES = {
     url: 'https://www.nps.gov/articles/unmanned-aircraft-in-the-national-parks.htm',
     verified: '2026-12-03',
   },
+  faa_nsufr: {
+    agency: 'FAA',
+    title: 'Critical Infrastructure and Public Venues (National Security UAS Flight Restrictions)',
+    url: 'https://www.faa.gov/uas/critical_infrastructure',
+    verified: '2026-12-03',
+  },
+  faa_laanc: {
+    agency: 'FAA',
+    title: 'LAANC',
+    url: 'https://www.faa.gov/uas/getting_started/laanc',
+    verified: '2026-12-03',
+  },
+  faa_sua: {
+    agency: 'FAA',
+    title: 'Airspace Restrictions (Restricted or Special Use Airspace)',
+    url: 'https://www.faa.gov/uas/getting_started/where_can_i_fly/airspace_restrictions',
+    verified: '2026-12-03',
+  },
+  faa_stadium: {
+    agency: 'FAA',
+    title: 'Airspace Restrictions (Stadiums and Sporting Events)',
+    url: 'https://www.faa.gov/uas/getting_started/where_can_i_fly/airspace_restrictions',
+    verified: '2026-12-03',
+  },
   faa_b4ufly: {
     agency: 'FAA',
     title: 'B4UFLY and LAANC',
@@ -228,10 +252,9 @@ export const DISCLAIMER =
   'survey-grade, rules change, and posted signs and officers on site take precedence. For airspace authorization use ' +
   'the FAA\'s official channels (B4UFLY, an approved LAANC provider, or FAA DroneZone).';
 
-/** Things Phase 1 does not check. Always returned so no caller can show a verdict without them. */
+/** Things PennFly does not check. Always returned so no caller can show a verdict without them. */
 export const NOT_CHECKED = [
-  'FAA airspace class, UAS Facility Map ceilings and LAANC (planned: Phase 3). Check B4UFLY before every flight.',
-  'Temporary Flight Restrictions (TFRs) and National Security UAS Flight Restrictions. Check tfr.faa.gov and B4UFLY.',
+  'Temporary Flight Restrictions (TFRs): check tfr.faa.gov or B4UFLY before every flight',
   'Other federal land (for example military installations and lands managed by other federal agencies), county and municipal parks, and local ordinances.',
   'Private property: you need the landowner\'s permission to launch.',
 ];
