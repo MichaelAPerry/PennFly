@@ -11,9 +11,10 @@ import hashlib
 import json
 import os
 import sys
+from collections import defaultdict
 from pathlib import Path
 
-from shapely import clip_by_rect, make_valid
+from shapely import clip_by_rect, make_valid, unary_union
 from shapely.geometry import mapping, shape
 
 from . import arcgis
@@ -43,10 +44,14 @@ EXPECTED = {
     "nps_boundaries": (15, 25),
     # 1808 tracts on the first live fetch (2026-12-03), +/-30%.
     "nps_tracts": (1265, 2350),
+    "usace_sites": (35, 80),
+    "usace_fee_parcels": (2000, 5000),
+    "local_parks": (5000, 8000),
 }
 
-# Trim cross-border NPS and FAA polygons before validation.
-CLIP_TO_PA = {"nps_boundaries", "nps_tracts"} | (FAA_EXPECTED.keys() - {"faa_stadiums"})
+USACE_LAYERS = {"usace_sites", "usace_fee_parcels"}
+# Trim cross-border polygons before validation.
+CLIP_TO_PA = USACE_LAYERS | {"nps_boundaries", "nps_tracts"} | (FAA_EXPECTED.keys() - {"faa_stadiums"})
 
 
 def airac_dates(day: dt.date) -> dict[str, str]:
@@ -104,20 +109,57 @@ def _feature_date(value) -> str | None:
     return None
 
 
+def collection_json(features: list[dict]) -> str:
+    return json.dumps({"type": "FeatureCollection", "features": features}, separators=(",", ":"))
+
+
+def dissolve_fee_parcels(features: list[dict]) -> list[dict]:
+    groups = defaultdict(list)
+    out = []
+    for feature in features:
+        props = feature["properties"]
+        code = (props["PROPERTYIDCODE"] or "").partition("-")[0]
+        if code:
+            groups[props["ORG_CODE"], code].append(feature)
+        else:
+            out.append(feature)
+    for (district, code), parcels in groups.items():
+        if len(parcels) == 1:
+            out.extend(parcels)
+            continue
+        geometry = unary_union([make_valid(shape(f["geometry"])) for f in parcels])
+        props = {"ORG_CODE": district, "project_code": code}
+        feature, _ = normalize_feature({"geometry": mapping(geometry), "properties": props}, list(props))
+        feature["geometry"]["coordinates"] = _round(feature["geometry"]["coordinates"])
+        feature["bbox"] = _round(feature["bbox"])
+        out.append(feature)
+    return out
+
+
 def build_layer(s, name: str, src: dict) -> dict:
     info = arcgis.layer_info(s, src["url"])
+    fields = src["out_fields"]
+    query_fields = [*fields, "RPINTEREST"] if name == "usace_fee_parcels" else fields
+    envelope = PA_BBOX if name in USACE_LAYERS else FAA_QUERY_BBOX if name in FAA_EXPECTED else None
     raw = arcgis.fetch_features(
-        s, src["url"], src.get("where", "1=1"), src["out_fields"],
-        envelope=FAA_QUERY_BBOX if name in FAA_EXPECTED else None,
+        s, src["url"], src.get("where", "1=1"), query_fields, envelope=envelope,
     )
     out, repaired, dropped = [], 0, 0
     for f in raw:
+        props = f.get("properties") or {}
+        if name == "usace_sites" and any(
+            word in (props.get("FEATUREDESCRIPTION") or "").casefold()
+            for word in ("radio", "communication building", "warehouse", "disposal")
+        ):
+            continue
+        if name == "usace_fee_parcels" and props.get("RPINTEREST") != "F":
+            continue
         if name in CLIP_TO_PA:
             f = clip_to_pa(f)
             if f is None:
                 dropped += 1
                 continue
-        clean, notes = normalize_feature(f, src["out_fields"], point=name == "faa_stadiums")
+        clean, notes = normalize_feature(f, fields, point=name == "faa_stadiums")
         repaired += "repaired" in notes
         if clean is None:
             dropped += 1
@@ -126,6 +168,8 @@ def build_layer(s, name: str, src: dict) -> dict:
             # Unused airport slots are empty strings and nulls in the service.
             props = clean["properties"]
             clean["properties"] = {k: v for k, v in props.items() if v is not None and v != ""}
+        if name in USACE_LAYERS:
+            clean["properties"] = {k: v.strip() if isinstance(v, str) else v for k, v in clean["properties"].items()}
         clean["geometry"] = simplify_geometry(clean["geometry"])
         clean["geometry"]["coordinates"] = _round(clean["geometry"]["coordinates"])
         clean["bbox"] = _round(clean["bbox"])
@@ -142,7 +186,11 @@ def build_layer(s, name: str, src: dict) -> dict:
                 dates.append(dt.datetime.strptime(value, "%m/%d/%Y").date().isoformat())
         extra["map_eff_max"] = max(dates, default=None)
 
-    body = json.dumps({"type": "FeatureCollection", "features": out}, separators=(",", ":"))
+    body = collection_json(out)
+    if name == "usace_fee_parcels" and len(body) > 3_000_000:
+        extra["features_before_dissolve"] = len(out)
+        out = dissolve_fee_parcels(out)
+        body = collection_json(out)
     DIST.mkdir(parents=True, exist_ok=True)
     tmp = DIST / f".{name}.geojson.tmp"
     tmp.write_text(body)

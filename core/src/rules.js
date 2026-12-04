@@ -42,6 +42,30 @@ export const SOURCES = {
     url: 'https://www.nps.gov/articles/unmanned-aircraft-in-the-national-parks.htm',
     verified: '2026-12-03',
   },
+  usace_cfr: {
+    agency: 'U.S. Army Corps of Engineers',
+    title: '36 CFR 327.4 Aircraft',
+    url: 'https://www.ecfr.gov/current/title-36/chapter-III/part-327/section-327.4',
+    verified: '2026-12-04',
+  },
+  usace_lrp: {
+    agency: 'USACE Pittsburgh District',
+    title: 'UAS Information and Third-Party Flight Request (form dated March 2025)',
+    url: 'https://geospatial-lrp.usace.army.mil/uas.html',
+    verified: '2026-12-04',
+  },
+  usace_nab: {
+    agency: 'USACE Baltimore District',
+    title: 'Policy for Operations of Unmanned Aircraft Systems (UAS) at Corps Operations Division Project Lands, 21 March 2022',
+    url: 'https://www.nab.usace.army.mil/Portals/63/NAB%20Policy%20for%20Operation%20of%20Unmanned%20Aircraft%20Systems-%20March%2021%202022.pdf',
+    verified: '2026-12-04',
+  },
+  local_parks: {
+    agency: 'DCNR',
+    title: 'Local Parks (Bureau of Recreation and Conservation)',
+    url: 'https://www.gis.dcnr.pa.gov/agsprod/rest/services/BRC/LocalParks/MapServer/1',
+    verified: '2026-12-04',
+  },
   faa_nsufr: {
     agency: 'FAA',
     title: 'Critical Infrastructure and Public Venues (National Security UAS Flight Restrictions)',
@@ -243,6 +267,68 @@ const npsPublicTract = (name) => ({
   source: SOURCES.nps_uas,
 });
 
+// The service mixes "TIOGA-HAMMOND LAKES" with "Crooked Creek Lake"; show all-caps names in title case.
+const titleCase = (name) => name && name === name.toUpperCase()
+  ? name.toLowerCase().replace(/\b([a-z])/g, (c) => c.toUpperCase()) : name;
+
+const corpsQuote = 'The operation of aircraft on project lands at locations other than those designated by the District Commander is prohibited.';
+const corpsContact = 'Ask the Corps project office';
+const corps = (p, layer) => {
+  const projectCode = p.project_code || p.PROPERTYIDCODE?.split('-')[0];
+  // Fee parcels carry only a lot letter or a project code (e.g. "AL4"), so name them generically.
+  const place = layer === 'usace_fee_parcels'
+    ? `Corps project land${projectCode ? ` (${projectCode})` : ''}`
+    : titleCase(p.FEATURENAME) || 'Corps project land';
+  const common = { layer, place, quote: corpsQuote, source: SOURCES.usace_cfr, alternative: null };
+  if (p.ORG_CODE === 'LRP') return {
+    ...common,
+    id: 'usace.lrp',
+    ground_status: GROUND_STATUS.PROHIBITED,
+    verdict: VERDICT.RESTRICTED,
+    summary: `${place} is U.S. Army Corps of Engineers property (Pittsburgh District), where federal rules prohibit flying drones except where the District designates. The Pittsburgh District accepts flight requests only from commercial operators (FAA Part 107 pilots flying a drone on the Defense Department's Blue UAS list). Don't launch here.`,
+    sources: [SOURCES.usace_cfr, SOURCES.usace_lrp],
+  };
+  const permission = {
+    ...common,
+    ground_status: GROUND_STATUS.PERMISSION_REQUIRED,
+    verdict: VERDICT.CHECK,
+    next_action: { label: corpsContact, kind: 'contact', url: SOURCES.usace_cfr.url },
+  };
+  if (p.ORG_CODE === 'NAB') return {
+    ...permission,
+    id: 'usace.nab',
+    summary: `${place}: U.S. Army Corps of Engineers project (Baltimore District). Drones are prohibited here except in areas the project's Operations Project Manager designates, and never within 500 feet of dams, powerhouses, offices or visitor centers without approval. Ask the project office before you fly.`,
+    quote: 'UAS are prohibited from flying over any USACE projects, except over lands designated by the District Commander, or Operations Project Manager.',
+    source: SOURCES.usace_nab,
+    sources: [SOURCES.usace_nab, SOURCES.usace_cfr],
+    next_action: { label: corpsContact, kind: 'contact', url: SOURCES.usace_nab.url },
+  };
+  return {
+    ...permission,
+    id: 'usace.other',
+    summary: `${place}: U.S. Army Corps of Engineers project. Federal rules prohibit operating drones on Corps project land except where the District designates. PennFly has not verified this district's drone policy: ask the project office before you fly.`,
+  };
+};
+
+const localPark = (p) => {
+  const place = p.PARK_NAME || 'Local park';
+  const location = [p.PARK_TYPE, p.PREMISE_MUNICIPALITY].filter(Boolean).join(', ');
+  const link = /^https?:\/\/\S+$/i.test(p.URL?.trim()) ? p.URL.trim() : null;
+  return {
+    id: 'local.park',
+    layer: 'local_parks',
+    ground_status: GROUND_STATUS.PERMISSION_REQUIRED,
+    verdict: VERDICT.CHECK,
+    place,
+    summary: `${place}${location ? ` (${location})` : ''}: a local park listed by DCNR. The park's owner decides whether drones may launch on its property. Ask the park owner before you fly.`,
+    quote: null,
+    alternative: null,
+    link,
+    source: SOURCES.local_parks,
+    next_action: { label: 'Ask the park owner before you fly', kind: 'contact', url: link },
+  };
+};
+
 /** Turn one matched feature into the rule it triggers. */
 export const RULE_FOR_LAYER = {
   game_lands: sgl,
@@ -250,9 +336,12 @@ export const RULE_FOR_LAYER = {
   state_forests: forest,
   nps_boundaries: npsBoundary,
   nps_tracts: npsTract,
+  usace_sites: p => corps(p, 'usace_sites'),
+  usace_fee_parcels: p => corps(p, 'usace_fee_parcels'),
+  local_parks: localPark,
 };
 
-/** Shown when no state or NPS land rule applies. */
+/** Shown when no mapped land rule applies. */
 export const NO_STATE_RULE = {
   id: 'none.state_land',
   ground_status: GROUND_STATUS.NO_MAPPED_RESTRICTION,
@@ -260,7 +349,7 @@ export const NO_STATE_RULE = {
   layer: null,
   place: null,
   summary:
-    "PennFly found no state or National Park Service rule here. That is not permission: this may be private land or land PennFly has no data for. You need the landowner's permission.",
+    "PennFly found no mapped land rule here. That is not permission: this may be private land or land PennFly has no data for. You need the landowner's permission.",
   quote: null,
   alternative: null,
   source: null,
@@ -274,7 +363,7 @@ export const DISCLAIMER =
 /** Things PennFly does not check. Always returned so no caller can show a verdict without them. */
 export const NOT_CHECKED = [
   'Temporary Flight Restrictions (TFRs): check tfr.faa.gov or B4UFLY before every flight',
-  'Other federal land (for example military installations and lands managed by other federal agencies), county and municipal parks, and local ordinances.',
+  'Other federal land (for example military installations), parks missing from DCNR data, and local ordinances.',
   'Private property: you need the landowner\'s permission to launch.',
 ];
 

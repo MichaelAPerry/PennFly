@@ -61,7 +61,7 @@ function describeCheck(result) {
     '', result.headline, `County: ${result.county}`,
     ...rules.flatMap(rule => [
       `${rule.place ? `${rule.place} — ` : ''}${rule.summary}`,
-      ...(rule.source ? [citation(rule.source)] : []),
+      ...(rule.sources ?? (rule.source ? [rule.source] : [])).map(citation),
       ...(rule.alternative ? [rule.alternative] : []),
     ]),
     '', surface,

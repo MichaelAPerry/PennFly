@@ -60,6 +60,10 @@ test('general state forest land is check-carefully', () => {
   const r = at(40.62, -77.58);
   assert.equal(r.verdict, 'check');
   assert.equal(r.rules[0].id, 'dcnr.state_forest');
+  assert.deepEqual(r.summary.next_actions[0], {
+    label: 'Read the rules for this land', kind: 'source', url: r.rules[0].source.url,
+  });
+  assert.ok(r.summary.next_actions.every(action => action.kind !== 'landowner'));
 });
 
 test('wild area inside a forest is restricted, and the restricted rule sorts first', () => {
@@ -268,4 +272,96 @@ test('general state forest within the buffer of a wild area is uncertain, not "a
   assert.equal(r.ground.status, GROUND_STATUS.UNCERTAIN);
   assert.equal(r.summary.status, 'unverified');
   assert.match(r.ground.detail, /Hush Wild Area/);
+});
+
+const corpsLayers = {
+  ...layers,
+  usace_sites: fc(
+    feat({ ORG_CODE: 'LRP', FEATURENAME: 'Test Lock' }, sq(-77.95, 41, 0.02)),
+    feat({ ORG_CODE: 'NAB', FEATURENAME: 'Test Lake' }, sq(-77.9, 41, 0.02)),
+    feat({ ORG_CODE: 'NAP', FEATURENAME: 'Test Reservoir' }, sq(-77.85, 41, 0.02)),
+  ),
+  usace_fee_parcels: fc(
+    feat({ ORG_CODE: 'LRP', PROPERTYIDCODE: 'LOCK-12', FEATURENAME: 'A' }, sq(-77.95, 41, 0.04)),
+  ),
+  local_parks: fc(
+    feat({ PARK_NAME: 'Test Playground', PARK_TYPE: 'Neighborhood Parks', PREMISE_MUNICIPALITY: 'Test Borough',
+      URL: 'https://example.org/playground' }, sq(-77.8, 41, 0.02)),
+    feat({ PARK_NAME: 'Overlapping Local Park' }, sq(-77.8, 40.6, 0.22)),
+  ),
+};
+const corpsIndex = buildIndex(corpsLayers);
+const corpsAt = (lon, lat = 41.01) => checkPoint({ lat, lon }, corpsIndex);
+
+test('LRP sites and fee parcels prohibit launching, using the site name when both match', () => {
+  const site = corpsAt(-77.94);
+  const parcel = corpsAt(-77.92);
+  for (const result of [site, parcel]) {
+    assert.equal(result.summary.title, "Don't launch here");
+    assert.equal(result.ground.status, 'prohibited');
+    assert.equal(result.rules[0].id, 'usace.lrp');
+    assert.equal(result.rules[0].quote, 'The operation of aircraft on project lands at locations other than those designated by the District Commander is prohibited.');
+    assert.equal(result.rules[0].sources.length, 2);
+    assert.equal(result.summary.next_actions[0].kind, 'nearest');
+  }
+  assert.deepEqual(site.ground.places, ['Test Lock']);
+  assert.deepEqual(parcel.ground.places, ['Corps project land (LOCK)']);
+});
+
+test('30 m outside Pittsburgh District Corps land is near-boundary and not confirmed', () => {
+  const result = corpsAt(-77.94, 41 - 30 / 111320);
+  assert.equal(result.ground.status, 'uncertain');
+  assert.equal(result.summary.title, 'Not confirmed');
+  assert.equal(result.near_boundaries[0].distance_m, 30);
+});
+
+test('Baltimore District Corps land requires permission and links the district policy', () => {
+  const result = corpsAt(-77.89);
+  assert.equal(result.summary.title, 'Permission needed');
+  assert.equal(result.ground.status, 'permission_required');
+  const [rule] = result.rules;
+  assert.equal(rule.id, 'usace.nab');
+  assert.equal(rule.quote, 'UAS are prohibited from flying over any USACE projects, except over lands designated by the District Commander, or Operations Project Manager.');
+  assert.equal(rule.sources.length, 2);
+  assert.deepEqual(result.summary.next_actions[0], {
+    label: 'Ask the Corps project office', kind: 'contact', url: rule.source.url,
+  });
+});
+
+test('Philadelphia District Corps land requires permission and describes the policy gap', () => {
+  const result = corpsAt(-77.84);
+  assert.equal(result.summary.title, 'Permission needed');
+  assert.equal(result.rules[0].id, 'usace.other');
+  assert.match(result.ground.detail, /has not verified/);
+});
+
+test('an easement-only point has no Corps rule because easements are excluded from ingest', () => {
+  const result = corpsAt(-77.65);
+  assert.equal(result.ground.status, 'no_mapped_restriction');
+  assert.ok(result.rules.every(rule => !rule.id.startsWith('usace.')));
+});
+
+test('local park polygons require owner permission and link the park website', () => {
+  const result = corpsAt(-77.79);
+  assert.equal(result.summary.title, 'Permission needed');
+  assert.equal(result.rules[0].id, 'local.park');
+  assert.match(result.ground.detail, /Test Playground \(Neighborhood Parks, Test Borough\)/);
+  assert.equal(result.rules[0].quote, null);
+  assert.equal(result.summary.next_actions[0].url, 'https://example.org/playground');
+  assert.equal(corpsAt(-77.79, 41 - 30 / 111320).ground.status, 'uncertain');
+});
+
+test('a local park outranks conditions but yields to a prohibition', () => {
+  assert.equal(corpsAt(-77.59, 40.62).ground.status, 'permission_required');
+  assert.equal(corpsAt(-77.78, 40.62).ground.status, 'prohibited');
+});
+
+test('each new ground layer is required for a clear result', () => {
+  for (const missing of ['usace_sites', 'usace_fee_parcels', 'local_parks']) {
+    const { [missing]: omitted, ...partial } = corpsLayers;
+    const result = checkPoint({ lon: -77.65, lat: 41.01 }, buildIndex(partial));
+    assert.equal(result.ground.status, 'unknown');
+    assert.match(result.ground.detail, new RegExp(missing));
+    assert.equal(result.summary.title, 'Not confirmed');
+  }
 });

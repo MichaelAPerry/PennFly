@@ -27,8 +27,12 @@
 - Test places (western PA, verify each before encoding): Blue Spruce Park, Yellow Creek SP, Hemlock Lake, Two Lick
   Reservoir, Keystone Lake, Rosston and Templeton boat launches, Cowanshannock Creek access, Armstrong Trail,
   Mahoning Creek Lake + outflow, Crooked Creek Lake + outflow, Raystown Lake, Marsh Run (Indiana Borough).
-- Open: conditions_apply next action says "landowner's permission" on state forest (DCNR is the owner and
-  allows flying): reword in core. Next-step list heading on desktop.
+- Step 3a done (PR, 2026-12-04): Corps land (REMIS cwldm Site + fee parcels; LRP = Don't launch, NAB = ask the
+  project office, others = ask, policy unverified) and DCNR local parks (ask the park owner). Raystown Lake is NOT
+  in the Corps service: get it from PAD-US next. Corps land leased to state parks: Part 327 still applies
+  (327.1(c),(e)), so Beltzville SP = Permission needed. Data is now 5.0 MB gzip (step 5 regional loading).
+  Next in step 3: Raystown via PAD-US, PFBC properties/launches, the six DCNR flying sites, the 13 test places,
+  Philadelphia District policy.
 - USACE (Michael, 2026-12-04: Allegheny locks missing). Verified so far: 36 CFR 327.4(b) "The operation of aircraft on
   project lands at locations other than those designated by the District Commander is prohibited" (LII, 65 FR 6899);
   Corps Lakes Gateway (corpslakes.erdc.dren.mil/employees/uas/uas.cfm, read 2026-12-04): "The operation of aircraft,

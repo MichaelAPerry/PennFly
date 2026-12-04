@@ -94,3 +94,20 @@
   violations; SGL 176 / Beaver Stadium / farmland / Rothrock answers unchanged on phone and desktop.
 - Follow-ups: core gives "Get the landowner's permission" for state forest (conditions_apply), where DCNR
   policy already allows flying; the next-step list lost its heading on desktop.
+
+## 2026-12-04 Step 3a (branch feat/usace-local-parks)
+
+- Route: Codex. Added USACE project sites and fee-owned parcels, plus DCNR local park polygons. DCNR's
+  layer has no owner or manager field. Corps parcels use the project code when no named site matches.
+- Added district-specific Corps rules, local park owner guidance, default-visible overlays, provenance and
+  missing-layer checks. Corps easements and Raystown Lake remain outside the mapped coverage.
+- Fixed the conditions next action, restored the Next step heading and marked layer downloads high priority.
+- Offline ingest tests, core, web and MCP tests, and the static build passed. The current dist predates the new
+  layers. Live ingest and known-point updates are pending. Chromium is missing NSS/NSPR libraries here.
+- Claude review: real ingest (usace_sites 53, usace_fee_parcels 3,403, local_parks 6,461; total data 5.0 MB gzip,
+  was 3.0: local parks 1.2 MB; regional loading in step 5 is the fix). Corps place names: fee parcels read "Corps
+  project land (AL4)", all-caps names title-cased, LRP summary leads with the reason. Beltzville State Park now
+  "Permission needed": it is on Corps (Philadelphia District) land and 36 CFR 327.1(c),(e) keep Part 327 in force on
+  outgranted land. New known points: Allegheny L&D 2 and 4, Crooked Creek and Mahoning Creek lakes (Don't launch),
+  Tioga-Hammond (Permission needed), Schenley Park and Blue Spruce Park (local park). 15 + 90 + 20 + 1 tests pass;
+  browser-checked phone and desktop, axe 0.

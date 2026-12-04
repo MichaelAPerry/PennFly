@@ -1,6 +1,6 @@
-import { GROUND_STATUS as GROUND, NO_STATE_RULE, VERDICT } from './rules.js';
+import { GROUND_STATUS as GROUND, NO_STATE_RULE, RULE_FOR_LAYER, VERDICT } from './rules.js';
 
-export const LAND_LAYERS = ['game_lands', 'state_parks', 'state_forests', 'nps_boundaries', 'nps_tracts', 'counties'];
+export const LAND_LAYERS = [...Object.keys(RULE_FOR_LAYER), 'counties'];
 export const REQUIRED_FAA_LAYERS = ['faa_class_airspace', 'faa_uasfm', 'faa_nsufr', 'faa_sua'];
 
 export const AIRSPACE_STATUS = Object.freeze({
@@ -33,7 +33,7 @@ export function groundAssessment(layers, rules, near, inPA) {
     // A restricted boundary within the buffer outranks "no mapped restriction" and "allowed with conditions":
     // the data is not survey-grade, so the point may be inside it.
     (near.length ? {
-      status: GROUND.UNCERTAIN, title: 'Near a restricted boundary',
+      status: GROUND.UNCERTAIN, title: near[0].rule_id === 'local.park' ? 'Near a local park boundary' : 'Near a restricted boundary',
       detail: boundaryDetail(near[0]), places: [near[0].place],
     } : null) ??
     (missing.length ? {
@@ -95,7 +95,7 @@ export function liveAssessment(manifest, now) {
 function summaryDetail(details) {
   return details.map(detail => {
     // Skip a location-only opening when the next sentence explains the actual rule.
-    const [first, second] = detail.split(/(?<=\.)\s+(?=[A-Z])/);
+    const [first, second] = detail.split(/(?<=\.)(?<!\b[A-Z]\.[A-Z]\.)\s+(?=[A-Z])/);
     const sentence = second && /^(Inside .+|On .+ land)\.$/.test(first) && !first.includes(',') &&
       !first.includes(' but ') ? `${first.slice(0, -1)} — ${second}` : first;
     return sentence.replace(/\.$/, '');
@@ -129,9 +129,10 @@ export function summarize(ground, airspace, rules) {
   } else if (g === GROUND.PERMISSION_REQUIRED || a === AIR.AUTHORIZATION_REQUIRED) {
     status = 'permission';
     title = 'Permission needed';
+    const landRules = rules.filter(rule => rule.ground_status === GROUND.PERMISSION_REQUIRED);
     detail = summaryDetail([
       ...(a === AIR.AUTHORIZATION_REQUIRED ? [airspace.detail] : []),
-      ...(g === GROUND.PERMISSION_REQUIRED ? [`Contact the park before launching at ${ground.places.join(', ')}.`] : []),
+      ...new Set(landRules.map(rule => rule.next_action ? `${rule.place} — ${rule.next_action.label}.` : `Contact the park before launching at ${rule.place}.`)),
     ]);
     if (a === AIR.AUTHORIZATION_REQUIRED) {
       if (airspace.laanc?.ceiling_ft === 0) {
@@ -140,9 +141,10 @@ export function summarize(ground, airspace, rules) {
         add('Get LAANC authorization', 'laanc', airspace.links.laanc_providers);
       }
     }
-    if (g === GROUND.PERMISSION_REQUIRED) {
-      const rule = rules.find(rule => rule.ground_status === GROUND.PERMISSION_REQUIRED);
-      add('Contact the park before launching', 'source', rule.source.url);
+    for (const rule of landRules) {
+      const action = rule.next_action;
+      add(action?.label ?? 'Contact the park before launching', action?.kind ?? 'source',
+        action ? action.url : rule.source.url);
     }
   } else if ([GROUND.UNCERTAIN, GROUND.UNKNOWN].includes(g) || a === AIR.UNKNOWN) {
     status = 'unverified';
@@ -158,6 +160,8 @@ export function summarize(ground, airspace, rules) {
       ...(g === GROUND.CONDITIONS_APPLY ? [ground.detail] : []),
       ...(a === AIR.CONDITIONAL ? [airspace.detail] : []),
     ]);
+    const landRule = rules.find(rule => rule.ground_status === GROUND.CONDITIONS_APPLY);
+    if (landRule) add('Read the rules for this land', 'source', landRule.source.url);
   } else if (g === GROUND.NO_MAPPED_RESTRICTION && a === AIR.NO_MAPPED_RESTRICTION) {
     status = 'no_mapped';
     title = 'No mapped restrictions';
@@ -165,7 +169,7 @@ export function summarize(ground, airspace, rules) {
   } else {
     [status, title, detail] = ['unverified', 'Not confirmed', summaryDetail([ground.detail, airspace.detail])];
   }
-  if (status === 'no_mapped' || status === 'conditions') add("Get the landowner's permission", 'landowner');
+  if (status === 'no_mapped') add("Get the landowner's permission", 'landowner');
   add('Check current TFRs', 'tfr', airspace.links.tfr);
   return { status, title, detail, next_actions };
 }

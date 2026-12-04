@@ -6,6 +6,7 @@ import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync, wri
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { LAYERS, loadLayers } from '../../core/src/node.js';
 import { ALTERNATIVE_CAVEAT } from '../../core/src/rules.js';
 
 const server = fileURLToPath(new URL('../server.js', import.meta.url));
@@ -64,7 +65,9 @@ test('stdio server initializes, lists and calls both tools with the built layers
   const result = check.structuredContent;
   const checkText = check.content[0].text;
   assert.equal(result.summary.status, 'dont_launch');
-  assert.equal(result.ground.status, 'no_mapped_restriction');
+  const { layers } = loadLayers(data);
+  const incompleteGround = LAYERS.some(layer => !layers[layer]);
+  assert.equal(result.ground.status, incompleteGround ? 'unknown' : 'no_mapped_restriction');
   assert.equal(result.airspace.status, 'restricted');
   assert.equal(result.live.tfr, 'not_checked');
   assert.ok(checkText.startsWith(`${result.summary.title}\n${result.summary.detail}\n`));
@@ -74,9 +77,15 @@ test('stdio server initializes, lists and calls both tools with the built layers
   assert.match(check.content[0].text, /Not legal advice — verify before you fly/);
   assert.match(check.content[0].text, /https:\/\/tfr\.faa\.gov\//);
 
-  assert.equal(alternatives.structuredContent.ok.result.verdict, 'ok');
-  assert.ok(alternatives.structuredContent.not_restricted.distance_m <= alternatives.structuredContent.ok.distance_m);
-  assert.ok(alternatives.content[0].text.includes(ALTERNATIVE_CAVEAT));
+  const { ok, not_restricted } = alternatives.structuredContent;
+  if (incompleteGround) {
+    assert.equal(ok, null);
+    assert.equal(not_restricted.result.summary.title, 'Not confirmed');
+  } else {
+    assert.equal(ok.result.verdict, 'ok');
+    assert.ok(not_restricted.distance_m <= ok.distance_m);
+    assert.ok(alternatives.content[0].text.includes(ALTERNATIVE_CAVEAT));
+  }
 
   assert.equal(badInput.isError, true);
   assert.equal(outside.isError, true);

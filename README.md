@@ -30,14 +30,21 @@ I wrote the spec and made the calls; Claude Code did most of the build.
 
 | Ground status | What PennFly found |
 |---|---|
-| **Launching not allowed** | A State Game Land, most state parks, a state forest Wild or Natural Area, or National Park Service land. |
-| **Permission needed** | An NPS public tract or possible inholding where you need to confirm who administers the parcel and get permission. |
-| **Near a restricted boundary** | Within 50 m of a mapped restricted parcel. The boundaries are approximate. |
+| **Launching not allowed** | A State Game Land, most state parks, a state forest Wild or Natural Area, National Park Service land, or mapped Pittsburgh District Corps land. |
+| **Permission needed** | An NPS public tract or possible inholding where you need to confirm who administers the parcel and get permission, a local park whose owner you should contact, or mapped Corps land outside the Pittsburgh District. |
+| **Near a restricted boundary / Near a local park boundary** | Within 50 m of a mapped restricted parcel or local park. The boundaries are approximate. |
 | **Ground rules unknown** | A required ground layer is missing. |
 | **Allowed with conditions** | General state forest land or a state park with a designated flying site. Check with the forest district or park office. The six flying sites themselves are currently unmapped. |
-| **No mapped ground restriction** | The loaded state and NPS layers show no applicable rule. |
+| **No mapped ground restriction** | The loaded land layers show no applicable rule. |
 | **Permitted** | Reserved for future verified flying sites. |
 | **Outside Pennsylvania** | Beyond PennFly's coverage. |
+
+| Rule | Ground status | What to check |
+|---|---|---|
+| `usace.lrp` | **Launching not allowed** | Pittsburgh District Corps project land. The district accepts flight requests from commercial operators who meet its Part 107 and Blue UAS requirements. |
+| `usace.nab` | **Permission needed** | Baltimore District Corps project land. Ask the project office about designated areas and restrictions around operational facilities. |
+| `usace.other` | **Permission needed** | Other Corps districts. Ask the project office which areas the district designates. |
+| `local.park` | **Permission needed** | Local parks listed by DCNR. Ask the park owner before flying. |
 
 | Airspace status | What PennFly found |
 |---|---|
@@ -126,7 +133,7 @@ GitHub Pages rebuilds the data every Monday at 06:17 UTC and on every change pus
 security zones both had mid-cycle edits in December 2026. PennFly uses the live FAA link
 for TFRs, which are never stored. [Current TFRs](https://tfr.faa.gov/)
 
-Endpoints confirmed live on 2026-12-03. `data/dist/manifest.json` records the fetch time, feature count, SHA-256
+Sources were checked on 2026-12-03 and 2026-12-04. `data/dist/manifest.json` records the fetch time, feature count, SHA-256
 and upstream edit date of each build, and the UI will show them.
 
 | Layer | Agency | Source | Upstream edit (2026-12-03 build) |
@@ -136,6 +143,9 @@ and upstream edit date of each build, and the UI will show them.
 | State Forests, Wild and Natural Areas | PA DCNR, Bureau of Forestry | DCNR BOF/State_Forests MapServer layer 4 (660 Bureau of Forestry parcels, 27 Wild Areas, 82 Natural Areas) | 2026-11-17 |
 | Counties | PennDOT | PennDOT Open Data county boundary (67) | not published |
 | National Park Service units and tracts | National Park Service, Land Resources Division | [NPS Land Resources Division Boundary and Tract Data Service](https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/NPS_Land_Resources_Division_Boundary_and_Tract_Data_Service/FeatureServer) (19 units, 1,808 tracts; Delaware Water Gap and Middle Delaware publish no tracts) | 2026-10-16 |
+| USACE project sites | U.S. Army Corps of Engineers | [Civil Works Land Data, Site (layer 5)](https://geospatial.sec.usace.army.mil/server/rest/services/REMIS/cwldm/FeatureServer/5) | Sampled 2026-12-04 |
+| USACE fee-owned parcels | U.S. Army Corps of Engineers | [Civil Works Land Data, Land Parcel Area (layer 4)](https://geospatial.sec.usace.army.mil/server/rest/services/REMIS/cwldm/FeatureServer/4) | Sampled 2026-12-04 |
+| Local parks | PA DCNR, Bureau of Recreation and Conservation | [Local Parks (layer 1)](https://www.gis.dcnr.pa.gov/agsprod/rest/services/BRC/LocalParks/MapServer/1) | Sampled 2026-12-04 |
 | Class B/C/D/E airspace | FAA AIS | [Class_Airspace](https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/Class_Airspace/FeatureServer/0) | 2026-10-29 (232 shapes) |
 | UAS Facility Maps | FAA AIS | [FAA_UAS_FacilityMap_Data](https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/FAA_UAS_FacilityMap_Data/FeatureServer/0) | 2026-12-04 (13,271 grid cells) |
 | National security UAS restrictions | FAA AIS | [DoD_Mar_13](https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/DoD_Mar_13/FeatureServer/0) | 2026-12-02 (49 zones) |
@@ -163,7 +173,10 @@ Notes on the sources:
   parcels inside a unit that publishes tract data are treated as possible inholdings; a unit with no tract data is
   treated as NPS land across its whole boundary.
 
-Rules, checked 2026-12-03:
+- Corps easement land is not shown. Raystown Lake is absent from the USACE Civil Works Land Data service, so
+  PennFly does not cover it yet.
+
+Rules, checked 2026-12-03 and 2026-12-04:
 - PGC: [58 Pa. Code § 135.41](https://www.pacodeandbulletin.gov/Display/pacode?file=/secure/pacode/data/058/chapter135/s135.41.html)
 - DCNR state parks: [Unmanned Aerial Systems (UAS) and Drones Use](https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/rules-and-regulations/unmanned-aerial-systems-and-drones)
 - DCNR state forests: [Operations of UAS on State Forest lands (PDF)](https://elibrary.dcnr.pa.gov/GetDocument?docId=3411385&DocName=Drone%20Policy.pdf)
@@ -171,12 +184,12 @@ Rules, checked 2026-12-03:
 - FAA LAANC: [LAANC](https://www.faa.gov/uas/getting_started/laanc) (page updated 2026-11-23)
 - FAA stadiums and restricted airspace: [Airspace Restrictions](https://www.faa.gov/uas/getting_started/where_can_i_fly/airspace_restrictions). The 3 NM / about-an-hour stadium window is the FAA's standard sporting-event TFR; the page's detail text loads by script and wasn't read word for word, so treat the live TFR list as the authority.
 - NPS: [Unmanned Aircraft in the National Parks](https://www.nps.gov/articles/unmanned-aircraft-in-the-national-parks.htm) (Policy Memorandum 14-05, 36 CFR 1.5)
+- U.S. Army Corps of Engineers (2026-12-04) [36 CFR 327.4 Aircraft](https://www.ecfr.gov/current/title-36/chapter-III/part-327/section-327.4), [Pittsburgh District UAS information and request form](https://geospatial-lrp.usace.army.mil/uas.html), and [Baltimore District UAS policy, 21 March 2022](https://www.nab.usace.army.mil/Portals/63/NAB%20Policy%20for%20Operation%20of%20Unmanned%20Aircraft%20Systems-%20March%2021%202022.pdf).
 
 ## What PennFly doesn't check (yet)
 
 - Temporary Flight Restrictions (TFRs). Check [current TFRs](https://tfr.faa.gov/) or B4UFLY before every flight.
-- Other federal land (for example military installations and lands managed by other federal agencies), county and
-  municipal parks, and local ordinances.
+- Other federal land (for example military installations and lands managed by other federal agencies), parks missing from the DCNR data, and local ordinances.
 - Where exactly the six state-park flying sites are. DCNR doesn't publish their geometry, so those parks say
   "Allowed with conditions" across the whole park.
 - Private land: you need the owner's permission.

@@ -147,7 +147,8 @@ main {
 [data-summary="no_mapped"] { --verdict-surface: var(--green); --verdict-text: var(--paper); }
 [data-summary="outside"] { --verdict-surface: var(--neutral); --verdict-text: var(--ink); }
 #result h2, #peek[data-summary] { background: var(--verdict-surface); color: var(--verdict-text); }
-.first-action { font-weight: 700; }
+.first-step h3 { margin: 0; }
+.first-action { font-weight: 700; margin-block: .15rem 0; }
 .verdict-dimension { margin-block: .25rem; }
 .verdict-dimension p, .verdict-dimension ul { margin-block: .2rem; }
 blockquote { margin: .5rem 0; padding-left: .65rem; border-left: 3px solid var(--sage); }

@@ -74,9 +74,10 @@
       "verdict": "check",
       "rule": "dcnr.state_park.flying_site_park",
       "place": "Beltzville State Park",
-      "ground_status": "conditions_apply",
+      "ground_status": "permission_required",
       "airspace_status": "no_mapped_restriction",
-      "summary_status": "conditions"
+      "summary_status": "permission",
+      "note": "Beltzville Lake is Corps (Philadelphia District) land; 36 CFR 327 applies on outgranted land (327.1(c),(e))."
     },
     {
       "name": "Prompton State Park (has a flying site)",
@@ -341,6 +342,83 @@
       "ground_status": "no_mapped_restriction",
       "airspace_status": "no_mapped_restriction",
       "summary_status": "no_mapped"
+    },
+    {
+      "name": "Allegheny River Lock & Dam 4, Natrona (Corps, Pittsburgh District)",
+      "lat": 40.613,
+      "lon": -79.7155,
+      "verdict": "restricted",
+      "rule": "usace.lrp",
+      "place": "Allegheny River Lock & Dam 4",
+      "ground_status": "prohibited",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "dont_launch"
+    },
+    {
+      "name": "Allegheny River Lock & Dam 2, Highland Park (Corps)",
+      "lat": 40.48696,
+      "lon": -79.91351,
+      "verdict": "restricted",
+      "rule": "usace.lrp",
+      "place": "Allegheny River Lock & Dam 2",
+      "ground_status": "prohibited",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "dont_launch"
+    },
+    {
+      "name": "Crooked Creek Lake (Corps, Pittsburgh District)",
+      "lat": 40.7215,
+      "lon": -79.5114,
+      "verdict": "restricted",
+      "rule": "usace.lrp",
+      "place": "Crooked Creek Lake",
+      "ground_status": "prohibited",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "dont_launch"
+    },
+    {
+      "name": "Mahoning Creek Lake (Corps, Pittsburgh District)",
+      "lat": 40.90527,
+      "lon": -79.10799,
+      "verdict": "restricted",
+      "rule": "usace.lrp",
+      "place": "Mahoning Creek Lake",
+      "ground_status": "prohibited",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "dont_launch"
+    },
+    {
+      "name": "Tioga-Hammond Lakes (Corps, Baltimore District)",
+      "lat": 41.8845,
+      "lon": -77.13792,
+      "verdict": "check",
+      "rule": "usace.nab",
+      "place": "Tioga-Hammond Lakes",
+      "ground_status": "permission_required",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "permission"
+    },
+    {
+      "name": "Schenley Park, Pittsburgh (local park)",
+      "lat": 40.435,
+      "lon": -79.94145,
+      "verdict": "check",
+      "rule": "local.park",
+      "place": "Schenley Park",
+      "ground_status": "permission_required",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "permission"
+    },
+    {
+      "name": "Blue Spruce Park, Indiana County (local park)",
+      "lat": 40.68847,
+      "lon": -79.1587,
+      "verdict": "check",
+      "rule": "local.park",
+      "place": "Blue Spruce Park",
+      "ground_status": "permission_required",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "permission"
     }
   ]
 }

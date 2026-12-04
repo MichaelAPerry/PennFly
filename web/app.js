@@ -62,7 +62,10 @@ function renderVerdict(result, searchAlternatives) {
       const first = element('ul');
       first.className = 'first-action';
       first.append(item);
-      panel.append(first);
+      const firstStep = element('section');
+      firstStep.className = 'first-step';
+      firstStep.append(element('h3', 'Next step'), first);
+      panel.append(firstStep);
     } else {
       actions.append(item);
     }
@@ -94,7 +97,12 @@ function renderVerdict(result, searchAlternatives) {
     article.append(element('p', rule.summary));
     if (rule.quote) article.append(element('blockquote', rule.quote));
     if (rule.alternative) article.append(element('p', rule.alternative));
-    if (rule.source) article.append(link(rule.citation, rule.source.url));
+    for (const source of rule.sources ?? (rule.source ? [rule.source] : [])) {
+      const citation = element('p');
+      citation.append(link(sourceLabel(source), source.url));
+      article.append(citation);
+    }
+    if (rule.id === 'local.park' && rule.link) article.append(link('Park website', rule.link));
     details.append(article);
   }
 
@@ -147,6 +155,7 @@ const flyingSitePark = contains('PARK_NAME', DRONE_SITE_PARKS);
 
 function makeOverlays(index) {
   const unitWithTracts = contains('UNIT_CODE', [...index.nps.unitsWithTracts]);
+  const pittsburgh = ['==', ['coalesce', ['get', 'ORG_CODE'], ''], 'LRP'];
   const classes = ['B', 'C', 'D', 'E'];
   const surfaceFloor = max => ['all',
     ['==', ['get', 'LOWER_CODE'], 'SFC'],
@@ -167,6 +176,10 @@ function makeOverlays(index) {
         ['==', ['coalesce', ['get', 'Interest'], ['get', 'INTEREST'], ['get', 'interest']], 'Federal Land (Fee)'],
       ],
     ] },
+    { id: 'local-parks', name: 'Local parks', source: 'local_parks', colors: ['#9a5d08'] },
+    { id: 'usace', name: 'Army Corps of Engineers land', sources: ['usace_sites', 'usace_fee_parcels'],
+      colors: ['#8d224f', '#a16a00'], filters: [pittsburgh, ['!', pittsburgh]],
+      keys: ['Pittsburgh District', 'Other districts'] },
     { id: 'uasfm', name: 'UAS Facility Map ceilings', source: 'faa_uasfm', hidden: true,
       colors: CEILING_BANDS.map(band => band.color), keys: CEILING_BANDS.map(band => band.label),
       filters: CEILING_BANDS.map((_, index) => ceilingBandFilter(index)) },
@@ -182,8 +195,12 @@ function makeOverlays(index) {
   ];
 }
 
+const overlaySources = overlay => overlay.sources ?? [overlay.source];
+const overlayLayerId = (overlay, source, index) =>
+  `pennfly-${overlay.id}-${overlay.source ? '' : `${source}-`}${index}`;
+
 function addOverlays(map, overlays, data, manifest, beforeId) {
-  for (const source of new Set(overlays.map(overlay => overlay.source))) {
+  for (const source of new Set(overlays.flatMap(overlaySources))) {
     map.addSource(`pennfly-${source}`, {
       type: 'geojson',
       data: source === 'faa_stadiums' ? stadiumCircles(data[source], STADIUM_RADIUS_M) : data[source],
@@ -192,21 +209,23 @@ function addOverlays(map, overlays, data, manifest, beforeId) {
   }
 
   for (const overlay of overlays) {
-    overlay.colors.forEach((color, index) => {
-      map.addLayer({
-        id: `pennfly-${overlay.id}-${index}`,
-        source: `pennfly-${overlay.source}`,
-        type: overlay.outline ? 'line' : 'fill',
-        // MapLibre rejects `filter: undefined`, so only set it when the overlay has one.
-        ...(overlay.filters?.[index] ? { filter: overlay.filters[index] } : {}),
-        layout: { visibility: overlay.input.checked ? 'visible' : 'none' },
-        paint: overlay.outline ? { 'line-color': color, 'line-width': 1 } : {
-          'fill-color': color,
-          'fill-opacity': 0.4,
-          'fill-outline-color': color,
-        },
-      }, beforeId);
-    });
+    for (const source of overlaySources(overlay)) {
+      overlay.colors.forEach((color, index) => {
+        map.addLayer({
+          id: overlayLayerId(overlay, source, index),
+          source: `pennfly-${source}`,
+          type: overlay.outline ? 'line' : 'fill',
+          // MapLibre rejects `filter: undefined`, so only set it when the overlay has one.
+          ...(overlay.filters?.[index] ? { filter: overlay.filters[index] } : {}),
+          layout: { visibility: overlay.input.checked ? 'visible' : 'none' },
+          paint: overlay.outline ? { 'line-color': color, 'line-width': 1 } : {
+            'fill-color': color,
+            'fill-opacity': 0.4,
+            'fill-outline-color': color,
+          },
+        }, beforeId);
+      });
+    }
   }
 }
 
@@ -217,6 +236,8 @@ const legendMeanings = {
   parks: ['Don’t launch', 'Check designated-site rules'],
   'wild-natural': ['Don’t launch'],
   'nps-fee': ['Don’t launch'],
+  usace: ['Don’t launch', 'Permission needed'],
+  'local-parks': ['Permission needed'],
   uasfm: CEILING_BANDS.map(band => `LAANC ceiling ${band.label}`),
   controlled: ['FAA authorization needed'],
   nsufr: ['Don’t fly'],
@@ -238,10 +259,12 @@ function addControls(map, overlays) {
       input.checked = !overlay.hidden;
       overlay.input = input;
       input.addEventListener('change', () => {
-        overlay.colors.forEach((_, index) => {
-          const id = `pennfly-${overlay.id}-${index}`;
-          if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', input.checked ? 'visible' : 'none');
-        });
+        for (const source of overlaySources(overlay)) {
+          overlay.colors.forEach((_, index) => {
+            const id = overlayLayerId(overlay, source, index);
+            if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', input.checked ? 'visible' : 'none');
+          });
+        }
       });
       const legend = element('ul');
       overlay.colors.forEach((color, index) => {
@@ -307,7 +330,9 @@ async function createMap(runCheck, rulesReady, initialLines) {
   });
   Promise.all([styleReady, rulesReady]).then(([, { data, manifest, index }]) => {
     if (!index) return;
-    const overlays = makeOverlays(index).filter(overlay => data[overlay.source]);
+    const overlays = makeOverlays(index)
+      .map(overlay => ({ ...overlay, sources: overlaySources(overlay).filter(source => data[source]) }))
+      .filter(overlay => overlay.sources.length);
     addControls(map, overlays);
     addOverlays(map, overlays, data, manifest, beforeId);
     map.addSource('pennfly-alternatives', { type: 'geojson', data: initialLines() });
@@ -555,7 +580,7 @@ async function loadRules() {
   };
   progress();
   const results = await Promise.allSettled(entries.map(async ([name, layer]) => {
-    const collection = await readJson(`./data/${layer.file}`);
+    const collection = await readJson(`./data/${layer.file}`, { priority: 'high' });
     loaded += 1;
     progress();
     return [name, collection];
