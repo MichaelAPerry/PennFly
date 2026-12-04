@@ -30,15 +30,52 @@ function list(lines) {
   return node;
 }
 
-function renderVerdict(result) {
+function renderVerdict(result, searchAlternatives) {
   const view = verdictView(result);
   const panel = byId('result');
   panel.dataset.verdict = view.verdict;
+  panel.dataset.summary = view.summary.status;
   panel.replaceChildren(
-    element('h2', view.label),
-    element('p', view.headline),
-    element('p', `County: ${view.county}`),
+    element('h2', view.summary.title),
+    element('p', view.summary.detail),
   );
+
+  for (const block of view.blocks) {
+    const section = element('section');
+    section.className = 'verdict-dimension';
+    section.append(element('h3', block.label), element('strong', block.title),
+      ...block.lines.map(line => element('p', line)));
+    panel.append(section);
+  }
+
+  const next = element('section');
+  next.className = 'verdict-dimension';
+  next.append(element('h3', 'Next step'));
+  const actions = element('ul');
+  const nearestOutput = element('div');
+  for (const action of view.nextActions) {
+    const item = element('li');
+    if (action.kind === 'nearest') {
+      const button = element('button', action.label);
+      button.type = 'button';
+      button.addEventListener('click', () => searchAlternatives(button, nearestOutput));
+      item.append(button);
+    } else if (action.url) {
+      item.append(link(action.label, action.url));
+    } else {
+      item.append(action.label);
+    }
+    actions.append(item);
+  }
+  next.append(actions);
+  if (view.verdict === VERDICT.CHECK && view.summary.status !== 'outside') {
+    const button = element('button', 'Find a nearby spot');
+    button.type = 'button';
+    button.addEventListener('click', () => searchAlternatives(button, nearestOutput));
+    next.append(button);
+  }
+  next.append(nearestOutput);
+  panel.append(next, element('p', `County: ${view.county}`));
 
   for (const rule of view.rules) {
     const article = element('article');
@@ -264,25 +301,16 @@ function alternativeLines(point, alternatives) {
   };
 }
 
-function addAlternativeSearch(index, point, runCheck, drawLines) {
-  const button = element('button', 'Find the nearest spot with no restriction found');
-  const output = element('div');
-  button.type = 'button';
-  button.className = 'find-alternative';
-  // Right under the headline: at the bottom of a long panel nobody finds it on a phone.
-  const headline = byId('result').querySelector('h2 + p');
-  if (headline) headline.after(button, output); else byId('result').append(button, output);
-  button.addEventListener('click', () => {
-    button.disabled = true;
-    output.replaceChildren(element('p', 'Searching…'));
-    // Let the browser paint "Searching…" before the synchronous search (about a second on a slow phone).
-    setTimeout(() => showAlternatives(), 30);
-  });
-  function showAlternatives() {
+function searchAlternatives(index, point, runCheck, drawLines, button, output) {
+  button.disabled = true;
+  output.replaceChildren(element('p', 'Searching…'));
+  // Let the browser paint before the synchronous search.
+  setTimeout(() => {
+    if (!output.isConnected) return;
     output.replaceChildren();
     const { ok, not_restricted, searched_m } = nearestAlternative(index, point);
     for (const [label, spot] of [
-      ['Nearest no-restriction spot', ok],
+      ['Nearest spot with no mapped restrictions', ok],
       ["Nearest spot that isn't restricted", not_restricted],
     ]) {
       const line = element('p', `${label}: ${spot ? alternativeDistance(spot) : `none found within ${searched_m / 1000} km`}`);
@@ -303,7 +331,7 @@ function addAlternativeSearch(index, point, runCheck, drawLines) {
       }
     }
     drawLines(alternativeLines(point, [...new Set([ok, not_restricted].filter(Boolean))]));
-  }
+  }, 30);
 }
 
 function enableAddressSearch(runCheck) {
@@ -413,12 +441,9 @@ async function start() {
     const hash = formatPointHash(point);
     if (location.hash !== hash) history.replaceState(null, '', hash);
     const result = checkPoint(point, index);
-    renderVerdict(result);
+    renderVerdict(result, (button, output) =>
+      searchAlternatives(index, result.point, runCheck, drawLines, button, output));
     drawLines(alternativeLines(null, []));
-    if (result.verdict === VERDICT.RESTRICTED ||
-        (result.verdict === VERDICT.CHECK && result.label !== 'Outside Pennsylvania')) {
-      addAlternativeSearch(index, result.point, runCheck, drawLines);
-    }
     if (map) {
       const coordinates = [point.lon, Math.max(-85.05, Math.min(85.05, point.lat))];
       marker ??= new maplibregl.Marker({ color: '#17352f' });

@@ -48,12 +48,17 @@ function citation({ agency, title, url, verified }) {
 }
 
 function describeCheck(result) {
-  const { airspace, rules, near_boundaries, not_checked, data } = result;
+  const { summary, ground, airspace, live, rules, near_boundaries, not_checked, data } = result;
   const { class_at_surface, controlled, checked, facility, laanc, airac, links } = airspace;
   const surface = class_at_surface ? `Class ${class_at_surface} at the surface` :
     controlled ? 'Controlled airspace' : 'Surface class unavailable';
   return [
-    result.label, result.headline, `County: ${result.county}`,
+    summary.title, summary.detail,
+    '', 'Ground', ground.title, ground.detail,
+    '', 'Airspace', airspace.title, airspace.detail,
+    '', 'Live conditions', ...live.notes, `Data built: ${live.data_built ?? 'unavailable'}`,
+    '', 'Next steps', ...summary.next_actions.map(({ label, url }) => url ? `- ${label} · ${url}` : `- ${label}`),
+    '', result.headline, `County: ${result.county}`,
     ...rules.flatMap(rule => [
       `${rule.place ? `${rule.place} — ` : ''}${rule.summary}`,
       ...(rule.source ? [citation(rule.source)] : []),
@@ -102,13 +107,17 @@ function callTool({ name, arguments: args } = {}) {
   const point = { lat, lon };
   const now = Date.now();
   const result = checkPoint(point, index, { now });
-  if (result.label === 'Outside Pennsylvania') return { ...textResult(result.headline), isError: true };
-  if (name === 'check_launch_point') return textResult(describeCheck(result), result);
+  const outside = result.summary.status === 'outside';
+  if (name === 'check_launch_point') {
+    const response = textResult(describeCheck(result), result);
+    return outside ? { ...response, isError: true } : response;
+  }
+  if (outside) return { ...textResult(result.headline), isError: true };
 
   const alternatives = nearestAlternative(index, point, { maxM: max_km * 1000, now });
   const { ok, not_restricted, searched_m } = alternatives;
   return textResult([
-    describeAlternative('Nearest no-restriction spot', ok, searched_m),
+    describeAlternative('Nearest spot with no mapped restrictions', ok, searched_m),
     describeAlternative("Nearest spot that isn't restricted", not_restricted, searched_m),
     guidance, `Current TFRs: ${result.airspace.links.tfr}`, DISCLAIMER,
   ].join('\n\n'), alternatives);

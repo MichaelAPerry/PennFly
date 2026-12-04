@@ -61,7 +61,15 @@ test('stdio server initializes, lists and calls both tools with the built layers
   for (const tool of tools) assert.match(tool.description, /compliance aid.*Not legal advice.*never grants authorization.*Check current TFRs/);
 
   assert.equal(check.structuredContent.verdict, 'restricted');
-  assert.match(check.content[0].text, /Letterkenny/i);
+  const result = check.structuredContent;
+  const checkText = check.content[0].text;
+  assert.equal(result.summary.status, 'dont_launch');
+  assert.equal(result.ground.status, 'no_mapped_restriction');
+  assert.equal(result.airspace.status, 'restricted');
+  assert.equal(result.live.tfr, 'not_checked');
+  assert.ok(checkText.startsWith(`${result.summary.title}\n${result.summary.detail}\n`));
+  assert.match(checkText, /\nGround\n[\s\S]*\nAirspace\n[\s\S]*\nLive conditions\n[\s\S]*\nNext steps\n- Find a nearby spot/);
+  assert.match(checkText, /Letterkenny/i);
   assert.match(check.content[0].text, /AIRAC effective \d{4}-\d{2}-\d{2}/);
   assert.match(check.content[0].text, /Not legal advice — verify before you fly/);
   assert.match(check.content[0].text, /https:\/\/tfr\.faa\.gov\//);
@@ -72,5 +80,7 @@ test('stdio server initializes, lists and calls both tools with the built layers
 
   assert.equal(badInput.isError, true);
   assert.equal(outside.isError, true);
+  assert.equal(outside.structuredContent.summary.status, 'outside');
+  assert.match(outside.content[0].text, /^Outside Pennsylvania\n/);
   assert.equal(badRadius.isError, true);
 });

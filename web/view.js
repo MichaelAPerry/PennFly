@@ -23,11 +23,37 @@ export function sourceLabel(source) {
   return `${source.agency} · ${source.title} · Verified ${source.verified}`;
 }
 
+const STATUS_SYMBOL = {
+  dont_launch: '✕', prohibited: '✕', restricted: '✕',
+  permission: '!', permission_required: '!', authorization_required: '!',
+  conditions: '!', conditions_apply: '!', conditional: '!',
+  unverified: '?', uncertain: '?', unknown: '?',
+};
+
+function assessmentView({ status, title, detail }) {
+  return { status, title: `${STATUS_SYMBOL[status] ?? '–'} ${title}`, detail };
+}
+
 export function verdictView(result) {
   return {
     label: result.label,
     verdict: result.verdict,
     headline: result.headline,
+    summary: assessmentView(result.summary),
+    blocks: [
+      ...[['Ground', result.ground], ['Airspace', result.airspace]].map(([label, assessment]) => ({
+        label, title: assessmentView(assessment).title, lines: [assessment.detail],
+      })),
+      {
+        label: 'Live conditions', title: '? TFRs and weather not checked',
+        lines: [
+          ...result.live.notes.slice(0, 2),
+          result.live.data_built ? `Data built ${dateOnly(result.live.data_built)} UTC` : 'Data build date unavailable.',
+          ...result.live.notes.slice(2),
+        ],
+      },
+    ],
+    nextActions: result.summary.next_actions,
     county: result.county ?? 'Unavailable',
     rules: result.rules.map(rule => ({
       ...rule,

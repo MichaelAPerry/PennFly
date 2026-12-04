@@ -39,7 +39,10 @@ test('the view preserves rule wording, citations, and boundary distance', () => 
   const view = verdictView({
     label: 'Check carefully', verdict: 'check', headline: 'Check carefully: A park.', county: 'Example',
     rules: [rule], near_boundaries: [{ distance_m: 22, place: 'Game lands' }],
-    airspace: { b4ufly: SOURCES.faa_b4ufly.url }, not_checked: NOT_CHECKED,
+    summary: { status: 'conditions', title: 'Rules apply here', detail: 'Rules apply at A park.', next_actions: [] },
+    ground: { status: 'conditions_apply', title: 'Allowed with conditions', detail: 'Inside the park.' },
+    live: { notes: [] },
+    airspace: { status: 'unknown', title: 'Airspace not checked', detail: 'FAA data missing.' }, not_checked: NOT_CHECKED,
   });
   const { citation, ...renderedRule } = view.rules[0];
   assert.deepEqual(renderedRule, rule);
@@ -55,6 +58,10 @@ test('an outside-state result retains the core headline and airspace warning', (
   assert.equal(view.label, 'Outside Pennsylvania');
   assert.equal(view.headline, result.headline);
   assert.equal(view.county, 'Unavailable');
+  assert.equal(view.summary.title, '– Outside Pennsylvania');
+  assert.deepEqual(view.blocks.map(block => block.label), ['Ground', 'Airspace', 'Live conditions']);
+  assert.equal(view.blocks[1].title, '? Airspace not checked');
+  assert.equal(view.nextActions.at(-1).url, result.airspace.links.tfr);
   assert.deepEqual(view.rules, []);
   assert.equal(view.airspace.label, 'Airspace unavailable');
   assert.ok(view.airspace.lines.length);
@@ -114,4 +121,18 @@ test('stadium circles use point geometry and close the 3 NM ring', () => {
   assert.equal(ring.length, 65);
   assert.deepEqual(ring[64], ring[0]);
   assert.ok(Math.abs(ring[0][1] - (40 + 5.556 / 111.195)) < 0.000001);
+});
+
+test('verdict view preserves next actions and shows data date and stale warning', () => {
+  const index = buildIndex({}, { built_at: '2026-12-04T02:25:50Z', airac_next: '2026-12-24' });
+  const result = checkPoint({ lat: 41, lon: -77 }, index, { now: Date.UTC(2026, 11, 24) });
+  const view = verdictView(result);
+  assert.deepEqual(view.summary, {
+    status: 'unverified', title: '? Not confirmed', detail: result.summary.detail,
+  });
+  assert.equal(view.blocks[0].title, '? Ground rules unknown');
+  assert.deepEqual(view.blocks[2].lines, [
+    ...result.live.notes.slice(0, 2), 'Data built 2026-12-04 UTC', result.live.notes[2],
+  ]);
+  assert.deepEqual(view.nextActions, result.summary.next_actions);
 });

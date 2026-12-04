@@ -69,4 +69,5 @@ footer :focus-visible { outline-color: #b9dcff; }
 #address-status:empty { display: none; }
 #address-results { padding-left: 1.3rem; }
 #address-results li { margin-block: .3rem; }
-.find-alternative { margin: .2rem 0 .4rem; }
+.verdict-dimension { margin-block: .65rem; }
+.verdict-dimension h3, .verdict-dimension p, .verdict-dimension ul { margin-block: .2rem; }

@@ -4,8 +4,9 @@ import { buildGrid, candidates } from './grid.js';
 import { checkAirspace, controlledHeadline } from './airspace.js';
 import { bboxOf, distanceToBoundaryM, inBbox, pointInGeometry } from './geo.js';
 import {
-  DISCLAIMER, NOT_CHECKED, NO_STATE_RULE, RULE_FOR_LAYER, VERDICT, VERDICT_LABEL, VERDICT_RANK,
+  DISCLAIMER, NOT_CHECKED, NO_STATE_RULE, RULE_FOR_LAYER, VERDICT, VERDICT_RANK,
 } from './rules.js';
+import { groundAssessment, liveAssessment, summarize } from './verdict.js';
 
 /** Restricted boundaries closer than this get a "check carefully" warning: the data is not survey-grade. */
 export const BOUNDARY_BUFFER_M = 50;
@@ -87,19 +88,23 @@ export function checkPoint(point, index, opts = {}) {
   const county = hits(index, 'counties', lon, lat)[0]?.f.properties.COUNTY_NAME ?? null;
   const inPA = county !== null || (index.layers.counties ? false : inBbox(lon, lat, PA_BBOX));
 
-  const faa = checkAirspace(index, lon, lat, { inPA, bufferM, now: opts.now ?? Date.now() });
+  const now = opts.now ?? Date.now();
+  const faa = checkAirspace(index, lon, lat, { inPA, bufferM, now });
   const base = {
     point: { lat, lon },
     county,
     airspace: faa.airspace,
+    live: liveAssessment(index.manifest, now),
     not_checked: NOT_CHECKED,
     disclaimer: DISCLAIMER,
     data: dataDates(index.manifest),
   };
 
   if (!inPA) {
+    const ground = groundAssessment(index.layers, [], [], inPA);
+    const summary = summarize(ground, faa.airspace, []);
     return {
-      ...base, verdict: VERDICT.CHECK, label: 'Outside Pennsylvania',
+      ...base, ground, summary, verdict: VERDICT.CHECK, label: summary.title,
       headline: 'This spot is outside Pennsylvania. PennFly covers Pennsylvania.',
       rules: [], near_boundaries: [],
     };
@@ -117,11 +122,13 @@ export function checkPoint(point, index, opts = {}) {
   rules.push(...faa.rules);
   rules.sort((a, b) => VERDICT_RANK[b.verdict] - VERDICT_RANK[a.verdict]);
 
-  let verdict = rules[0].verdict;
   const restrictedPlaces = new Set(rules.filter((r) => r.verdict === VERDICT.RESTRICTED).map((r) => r.place));
-  const near = [...nearRestricted(index, lon, lat, restrictedPlaces, bufferM), ...faa.near]
-    .sort((a, b) => a.distance_m - b.distance_m);
-  if (near.length && VERDICT_RANK[verdict] < VERDICT_RANK[VERDICT.CHECK]) verdict = VERDICT.CHECK;
+  const landNear = nearRestricted(index, lon, lat, restrictedPlaces, bufferM);
+  const near = [...landNear, ...faa.near].sort((a, b) => a.distance_m - b.distance_m);
+  const ground = groundAssessment(index.layers, rules, landNear, inPA);
+  const summary = summarize(ground, faa.airspace, rules);
+  const verdict = summary.status === 'dont_launch' ? VERDICT.RESTRICTED :
+    summary.status === 'no_mapped' ? VERDICT.OK : VERDICT.CHECK;
 
   const top = rules[0];
   let headline;
@@ -129,8 +136,8 @@ export function checkPoint(point, index, opts = {}) {
   else if (top.id === 'faa.controlled') headline = controlledHeadline(top.place, faa.airspace.laanc);
   else if (top.verdict === VERDICT.CHECK) headline = `Check carefully: ${top.place}.`;
   else if (near.length) headline = `Check carefully: ${near[0].distance_m} m from ${near[0].place}. Boundaries are approximate.`;
-  else if (faa.airspace.checked) headline = 'No land ban found, and the airspace here is uncontrolled (Class G). Check TFRs before you fly.';
-  else headline = 'No state or NPS land launch ban here. FAA data is incomplete. Check B4UFLY before you fly.';
+  else if (verdict === VERDICT.OK) headline = 'No land ban found, and the airspace here is uncontrolled (Class G). Check TFRs before you fly.';
+  else headline = summary.detail;
 
-  return { ...base, verdict, label: VERDICT_LABEL[verdict], headline, rules, near_boundaries: near };
+  return { ...base, ground, summary, verdict, label: summary.title, headline, rules, near_boundaries: near };
 }
