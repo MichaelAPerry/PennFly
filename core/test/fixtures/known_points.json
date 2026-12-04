@@ -86,9 +86,10 @@
       "verdict": "check",
       "rule": "dcnr.state_park.flying_site_park",
       "place": "Prompton State Park",
-      "ground_status": "conditions_apply",
+      "ground_status": "permission_required",
       "airspace_status": "no_mapped_restriction",
-      "summary_status": "conditions"
+      "summary_status": "permission",
+      "note": "Prompton Lake is Corps (Philadelphia District) land (PAD-US); 36 CFR 327 applies on outgranted land."
     },
     {
       "name": "Quehanna Wild Area",
@@ -416,6 +417,105 @@
       "verdict": "check",
       "rule": "local.park",
       "place": "Blue Spruce Park",
+      "ground_status": "permission_required",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "permission"
+    },
+    {
+      "name": "Allegheny Lock & Dam 3 lock chamber, Acmetonia (Corps structure)",
+      "lat": 40.5361,
+      "lon": -79.8154,
+      "verdict": "restricted",
+      "rule": "usace.structure",
+      "place": "Allegheny River Lock & Dam 3",
+      "ground_status": "prohibited",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "dont_launch"
+    },
+    {
+      "name": "Allegheny Lock & Dam 3 dam, mid-river (Corps structure)",
+      "lat": 40.5382,
+      "lon": -79.8153,
+      "verdict": "restricted",
+      "rule": "usace.structure",
+      "place": "Allegheny River Lock & Dam 3",
+      "ground_status": "prohibited",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "dont_launch"
+    },
+    {
+      "name": "Allegheny Lock & Dam 4 dam, mid-river (Corps structure)",
+      "lat": 40.6134,
+      "lon": -79.7172,
+      "verdict": "restricted",
+      "rule": "usace.structure",
+      "place": "Allegheny River Lock & Dam 4",
+      "ground_status": "prohibited",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "dont_launch"
+    },
+    {
+      "name": "Montgomery Locks and Dam, Ohio River (Corps structure)",
+      "lat": 40.6507,
+      "lon": -80.386,
+      "verdict": "restricted",
+      "rule": "usace.structure",
+      "place": "Montgomery",
+      "ground_status": "prohibited",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "dont_launch"
+    },
+    {
+      "name": "Point Marion Lock and Dam (Corps structure)",
+      "lat": 39.7271,
+      "lon": -79.911,
+      "verdict": "restricted",
+      "rule": "usace.structure",
+      "place": "Point Marion",
+      "ground_status": "prohibited",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "dont_launch"
+    },
+    {
+      "name": "Raystown Dam (Corps, Baltimore District, 500 ft rule)",
+      "lat": 40.4336,
+      "lon": -78.0059,
+      "verdict": "restricted",
+      "rule": "usace.structure",
+      "place": "Raystown Lake",
+      "ground_status": "prohibited",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "dont_launch"
+    },
+    {
+      "name": "Raystown Lake land (Corps via PAD-US)",
+      "lat": 40.40317,
+      "lon": -78.0745,
+      "verdict": "check",
+      "rule": "usace.nab",
+      "place": "Raystown Lake",
+      "ground_status": "permission_required",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "permission"
+    },
+    {
+      "name": "Blue Marsh Lake (Corps, posted no-drone zone)",
+      "lat": 40.38089,
+      "lon": -76.04533,
+      "verdict": "restricted",
+      "rule": "usace.blue_marsh",
+      "place": "Blue Marsh Lake",
+      "ground_status": "prohibited",
+      "airspace_status": "authorization_required",
+      "summary_status": "dont_launch"
+    },
+    {
+      "name": "Francis E. Walter Dam land (Corps, Philadelphia District)",
+      "lat": 41.12307,
+      "lon": -75.70234,
+      "verdict": "check",
+      "rule": "usace.other",
+      "place": "Francis E. Walter Dam",
       "ground_status": "permission_required",
       "airspace_status": "no_mapped_restriction",
       "summary_status": "permission"

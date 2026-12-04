@@ -357,11 +357,75 @@ test('a local park outranks conditions but yields to a prohibition', () => {
 });
 
 test('each new ground layer is required for a clear result', () => {
-  for (const missing of ['usace_sites', 'usace_fee_parcels', 'local_parks']) {
+  for (const missing of ['usace_sites', 'usace_fee_parcels', 'usace_padus', 'usace_structures', 'local_parks']) {
     const { [missing]: omitted, ...partial } = corpsLayers;
     const result = checkPoint({ lon: -77.65, lat: 41.01 }, buildIndex(partial));
     assert.equal(result.ground.status, 'unknown');
     assert.match(result.ground.detail, new RegExp(missing));
     assert.equal(result.summary.title, 'Not confirmed');
   }
+});
+
+test('structures prohibit launching in every district and take precedence over their project sites', () => {
+  for (const [ORG_CODE, name, sources] of [
+    ['LRP', 'Test Lock', 2], ['NAB', 'Test Lake', 2], [null, 'Other Project', 1],
+  ]) {
+    const x = -77.96;
+    const index = buildIndex({
+      ...layers,
+      usace_sites: fc(feat({ ORG_CODE, FEATURENAME: name.toUpperCase() }, sq(x, 41, 0.02))),
+      usace_padus: fc(feat({ ORG_CODE, name }, sq(x, 41, 0.02))),
+      usace_structures: fc(feat({ ORG_CODE, name, kind: 'lock and dam' }, sq(x, 41, 0.02))),
+    });
+    const result = checkPoint({ lon: x + 0.01, lat: 41.01 }, index);
+    assert.equal(result.summary.title, "Don't launch here");
+    assert.equal(result.ground.status, 'prohibited');
+    assert.deepEqual(result.ground.places, [name]);
+    const [rule] = result.rules;
+    assert.equal(result.rules.length, 1);
+    assert.equal(rule.id, 'usace.structure');
+    assert.equal(rule.sources.length, sources);
+    assert.match(rule.summary, /don't fly over the lock or dam/);
+    assert.match(rule.alternative, /OpenStreetMap/);
+    if (ORG_CODE === 'NAB') {
+      assert.match(rule.quote, /Operations Project Manager/);
+      assert.match(rule.summary, /within 500 feet/);
+    }
+    const near = checkPoint({ lon: x + 0.01, lat: 41 - 30 / 111320 }, index);
+    assert.equal(near.summary.title, 'Not confirmed');
+    assert.ok(near.near_boundaries.some(boundary => boundary.rule_id === 'usace.structure'));
+  }
+});
+
+test('Blue Marsh is prohibited on either Corps land layer', () => {
+  const geometry = sq(-77.96, 41, 0.02);
+  for (const layer of [
+    { usace_sites: fc(feat({ ORG_CODE: 'NAP', FEATURENAME: 'BLUE MARSH LAKE' }, geometry)) },
+    { usace_padus: fc(feat({ ORG_CODE: 'NAP', name: 'Blue Marsh Lake' }, geometry)) },
+  ]) {
+    const result = checkPoint({ lon: -77.95, lat: 41.01 }, buildIndex({ ...layers, ...layer }));
+    assert.equal(result.ground.status, 'prohibited');
+    const [rule] = result.rules;
+    assert.equal(rule.id, 'usace.blue_marsh');
+    assert.equal(rule.quote, 'Just a reminder that Blue Marsh Lake is a NO DRONE ZONE. Drone use is prohibited on park property');
+    assert.equal(rule.sources.length, 2);
+  }
+});
+
+test('Raystown PAD-US land requires NAB permission and a named site takes precedence on overlap', () => {
+  const index = buildIndex({
+    ...layers,
+    usace_padus: fc(feat({ ORG_CODE: 'NAB', name: 'Raystown Lake' }, sq(-77.96, 41, 0.04))),
+    usace_sites: fc(
+      feat({ ORG_CODE: 'NAB', FEATURENAME: 'Raystown Recreation Area' }, sq(-77.96, 41, 0.02)),
+      feat({ ORG_CODE: 'NAB', FEATURENAME: 'Other Lake' }, sq(-77.96, 41, 0.02)),
+    ),
+  });
+  const padus = checkPoint({ lon: -77.93, lat: 41.01 }, index);
+  assert.equal(padus.ground.status, 'permission_required');
+  assert.equal(padus.rules[0].id, 'usace.nab');
+  assert.deepEqual(padus.ground.places, ['Raystown Lake']);
+  const overlap = checkPoint({ lon: -77.95, lat: 41.01 }, index);
+  assert.deepEqual(overlap.rules.map(rule => rule.layer), ['usace_sites', 'usace_sites']);
+  assert.deepEqual(overlap.ground.places, ['Raystown Recreation Area', 'Other Lake']);
 });

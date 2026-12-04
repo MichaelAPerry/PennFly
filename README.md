@@ -30,8 +30,8 @@ I wrote the spec and made the calls; Claude Code did most of the build.
 
 | Ground status | What PennFly found |
 |---|---|
-| **Launching not allowed** | A State Game Land, most state parks, a state forest Wild or Natural Area, National Park Service land, or mapped Pittsburgh District Corps land. |
-| **Permission needed** | An NPS public tract or possible inholding where you need to confirm who administers the parcel and get permission, a local park whose owner you should contact, or mapped Corps land outside the Pittsburgh District. |
+| **Launching not allowed** | A State Game Land, most state parks, a state forest Wild or Natural Area, National Park Service land, mapped Pittsburgh District Corps land, Blue Marsh Lake, or a mapped Corps lock or dam zone. |
+| **Permission needed** | An NPS public tract or possible inholding where you need to confirm who administers the parcel and get permission, a local park whose owner you should contact, or other mapped Corps land, such as Raystown Lake. |
 | **Near a restricted boundary / Near a local park boundary** | Within 50 m of a mapped restricted parcel or local park. The boundaries are approximate. |
 | **Ground rules unknown** | A required ground layer is missing. |
 | **Allowed with conditions** | General state forest land or a state park with a designated flying site. Check with the forest district or park office. The six flying sites themselves are currently unmapped. |
@@ -41,6 +41,8 @@ I wrote the spec and made the calls; Claude Code did most of the build.
 
 | Rule | Ground status | What to check |
 |---|---|---|
+| `usace.structure` | **Launching not allowed** | Mapped Corps locks and dams and their immediate surroundings. PennFly buffers OpenStreetMap lines by 30 m, or 152 m for Baltimore District dams. |
+| `usace.blue_marsh` | **Launching not allowed** | Blue Marsh Lake project land. The project posts a no-drone rule. |
 | `usace.lrp` | **Launching not allowed** | Pittsburgh District Corps project land. The district accepts flight requests from commercial operators who meet its Part 107 and Blue UAS requirements. |
 | `usace.nab` | **Permission needed** | Baltimore District Corps project land. Ask the project office about designated areas and restrictions around operational facilities. |
 | `usace.other` | **Permission needed** | Other Corps districts. Ask the project office which areas the district designates. |
@@ -145,6 +147,8 @@ and upstream edit date of each build, and the UI will show them.
 | National Park Service units and tracts | National Park Service, Land Resources Division | [NPS Land Resources Division Boundary and Tract Data Service](https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/NPS_Land_Resources_Division_Boundary_and_Tract_Data_Service/FeatureServer) (19 units, 1,808 tracts; Delaware Water Gap and Middle Delaware publish no tracts) | 2026-10-16 |
 | USACE project sites | U.S. Army Corps of Engineers | [Civil Works Land Data, Site (layer 5)](https://geospatial.sec.usace.army.mil/server/rest/services/REMIS/cwldm/FeatureServer/5) | Sampled 2026-12-04 |
 | USACE fee-owned parcels | U.S. Army Corps of Engineers | [Civil Works Land Data, Land Parcel Area (layer 4)](https://geospatial.sec.usace.army.mil/server/rest/services/REMIS/cwldm/FeatureServer/4) | Sampled 2026-12-04 |
+| Corps lands from PAD-US | USGS Gap Analysis Project | [PAD-US 4.1 Federal Fee Managers Authoritative](https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Federal_Fee_Managers_Authoritative_PADUS/FeatureServer/0), filtered to Corps-managed land in PA | Five features in the supplied sample |
+| Corps locks and dams | OpenStreetMap contributors and U.S. Army Corps of Engineers | [OpenStreetMap (ODbL 1.0)](https://www.openstreetmap.org/copyright), with project matches from Civil Works Land Data and PAD-US | Build date in the manifest |
 | Local parks | PA DCNR, Bureau of Recreation and Conservation | [Local Parks (layer 1)](https://www.gis.dcnr.pa.gov/agsprod/rest/services/BRC/LocalParks/MapServer/1) | Sampled 2026-12-04 |
 | Class B/C/D/E airspace | FAA AIS | [Class_Airspace](https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/Class_Airspace/FeatureServer/0) | 2026-10-29 (232 shapes) |
 | UAS Facility Maps | FAA AIS | [FAA_UAS_FacilityMap_Data](https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/FAA_UAS_FacilityMap_Data/FeatureServer/0) | 2026-12-04 (13,271 grid cells) |
@@ -173,8 +177,8 @@ Notes on the sources:
   parcels inside a unit that publishes tract data are treated as possible inholdings; a unit with no tract data is
   treated as NPS land across its whole boundary.
 
-- Corps easement land is not shown. Raystown Lake is absent from the USACE Civil Works Land Data service, so
-  PennFly does not cover it yet.
+- PAD-US covers Raystown, Beltzville, Blue Marsh, Francis E. Walter and Prompton. Corps land coverage
+  uses project sites and federal fee land.
 
 Rules, checked 2026-12-03 and 2026-12-04:
 - PGC: [58 Pa. Code § 135.41](https://www.pacodeandbulletin.gov/Display/pacode?file=/secure/pacode/data/058/chapter135/s135.41.html)

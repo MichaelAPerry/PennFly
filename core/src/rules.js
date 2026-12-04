@@ -60,6 +60,12 @@ export const SOURCES = {
     url: 'https://www.nab.usace.army.mil/Portals/63/NAB%20Policy%20for%20Operation%20of%20Unmanned%20Aircraft%20Systems-%20March%2021%202022.pdf',
     verified: '2026-12-04',
   },
+  usace_blue_marsh: {
+    agency: 'USACE Blue Marsh Lake',
+    title: 'Blue Marsh Lake project page post, 6 June 2019',
+    url: 'https://www.facebook.com/bluemarshlake/posts/attention-park-visitors-just-a-reminder-that-blue-marsh-lake-is-a-no-drone-zone/10161926339425494/',
+    verified: '2026-12-04',
+  },
   local_parks: {
     agency: 'DCNR',
     title: 'Local Parks (Bureau of Recreation and Conservation)',
@@ -272,14 +278,26 @@ const titleCase = (name) => name && name === name.toUpperCase()
   ? name.toLowerCase().replace(/\b([a-z])/g, (c) => c.toUpperCase()) : name;
 
 const corpsQuote = 'The operation of aircraft on project lands at locations other than those designated by the District Commander is prohibited.';
+const nabQuote = 'UAS are prohibited from flying over any USACE projects, except over lands designated by the District Commander, or Operations Project Manager.';
 const corpsContact = 'Ask the Corps project office';
 const corps = (p, layer) => {
   const projectCode = p.project_code || p.PROPERTYIDCODE?.split('-')[0];
   // Fee parcels carry only a lot letter or a project code (e.g. "AL4"), so name them generically.
   const place = layer === 'usace_fee_parcels'
     ? `Corps project land${projectCode ? ` (${projectCode})` : ''}`
-    : titleCase(p.FEATURENAME) || 'Corps project land';
+    : titleCase(p.name || p.FEATURENAME || p.Unit_Nm) || 'Corps project land';
   const common = { layer, place, quote: corpsQuote, source: SOURCES.usace_cfr, alternative: null };
+  if (layer !== 'usace_fee_parcels' && /\bblue marsh\b/i.test(place)) return {
+    ...common,
+    id: 'usace.blue_marsh',
+    place: 'Blue Marsh Lake',
+    ground_status: GROUND_STATUS.PROHIBITED,
+    verdict: VERDICT.RESTRICTED,
+    summary: "Blue Marsh Lake (Army Corps of Engineers, Philadelphia District): the project posts the lake as a no-drone zone. Don't launch here.",
+    quote: 'Just a reminder that Blue Marsh Lake is a NO DRONE ZONE. Drone use is prohibited on park property',
+    source: SOURCES.usace_blue_marsh,
+    sources: [SOURCES.usace_blue_marsh, SOURCES.usace_cfr],
+  };
   if (p.ORG_CODE === 'LRP') return {
     ...common,
     id: 'usace.lrp',
@@ -298,7 +316,7 @@ const corps = (p, layer) => {
     ...permission,
     id: 'usace.nab',
     summary: `${place}: U.S. Army Corps of Engineers project (Baltimore District). Drones are prohibited here except in areas the project's Operations Project Manager designates, and never within 500 feet of dams, powerhouses, offices or visitor centers without approval. Ask the project office before you fly.`,
-    quote: 'UAS are prohibited from flying over any USACE projects, except over lands designated by the District Commander, or Operations Project Manager.',
+    quote: nabQuote,
     source: SOURCES.usace_nab,
     sources: [SOURCES.usace_nab, SOURCES.usace_cfr],
     next_action: { label: corpsContact, kind: 'contact', url: SOURCES.usace_nab.url },
@@ -307,6 +325,27 @@ const corps = (p, layer) => {
     ...permission,
     id: 'usace.other',
     summary: `${place}: U.S. Army Corps of Engineers project. Federal rules prohibit operating drones on Corps project land except where the District designates. PennFly has not verified this district's drone policy: ask the project office before you fly.`,
+  };
+};
+
+const corpsStructure = p => {
+  const place = titleCase(p.name) || 'Corps structure';
+  const nab = p.ORG_CODE === 'NAB';
+  const source = nab ? SOURCES.usace_nab : SOURCES.usace_cfr;
+  const sources = nab ? [source, SOURCES.usace_cfr] : [source];
+  if (p.ORG_CODE === 'LRP') sources.push(SOURCES.usace_lrp);
+  return {
+    id: 'usace.structure',
+    layer: 'usace_structures',
+    place,
+    ground_status: GROUND_STATUS.PROHIBITED,
+    verdict: VERDICT.RESTRICTED,
+    summary: `${place} is an Army Corps of Engineers ${p.kind || 'dam'}, where the Corps prohibits drone operation except where it designates. Don't launch here or from the water and land right around it, and don't fly over the lock or dam.` +
+      (nab ? ' The Baltimore District bars drones within 500 feet of its dams without approval.' : ''),
+    quote: nab ? nabQuote : corpsQuote,
+    alternative: 'Structure outline from OpenStreetMap, buffered; not survey-grade.',
+    source,
+    sources,
   };
 };
 
@@ -331,12 +370,14 @@ const localPark = (p) => {
 
 /** Turn one matched feature into the rule it triggers. */
 export const RULE_FOR_LAYER = {
+  usace_structures: corpsStructure,
   game_lands: sgl,
   state_parks: park,
   state_forests: forest,
   nps_boundaries: npsBoundary,
   nps_tracts: npsTract,
   usace_sites: p => corps(p, 'usace_sites'),
+  usace_padus: p => corps(p, 'usace_padus'),
   usace_fee_parcels: p => corps(p, 'usace_fee_parcels'),
   local_parks: localPark,
 };

@@ -174,8 +174,10 @@ test('legend groups preserve input order, layer IDs and visibility defaults', ()
   const parks = { id: 'parks' };
   const counties = { id: 'county-lines', hidden: true };
   const stadiums = { id: 'stadiums', hidden: true };
-  assert.deepEqual(legendGroups([controlled, parks, counties, stadiums]), [
-    { title: 'Land', layers: [parks, counties] },
+  const corps = { id: 'usace' };
+  const structures = { id: 'usace-structures' };
+  assert.deepEqual(legendGroups([controlled, parks, corps, structures, counties, stadiums]), [
+    { title: 'Land', layers: [parks, corps, structures, counties] },
     { title: 'Airspace', layers: [controlled, stadiums] },
   ]);
 });

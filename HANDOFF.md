@@ -33,6 +33,27 @@
   (327.1(c),(e)), so Beltzville SP = Permission needed. Data is now 5.0 MB gzip (step 5 regional loading).
   Next in step 3: Raystown via PAD-US, PFBC properties/launches, the six DCNR flying sites, the 13 test places,
   Philadelphia District policy.
+- Step 3b implementation (Codex, offline): adds Corps lock and dam zones and PAD-US land for Raystown,
+  Beltzville, Blue Marsh, Francis E. Walter and Prompton. Structures outrank overlapping rules for the same
+  project. Blue Marsh land is prohibited under its posted policy. The western PA sample produced 23 structure
+  zones with the current sites, and both reported Allegheny L&D 3 points return “Don't launch here.”
+  Statewide ingest and the known-point updates are pending review. PFBC properties and launches and the six
+  DCNR flying sites are still pending.
+- Research 2026-12-04 (Claude) for the rest of step 3:
+  - PFBC: access areas are points in PA DEP eMapPA (https://gis.dep.pa.gov/depgisprd/rest/services/emappa/eMapPA_External/MapServer/126,
+    fields ACC_NAME, OWNER, OWNERSHIP, WATERBODY, RAMP, PARKING...). 58 Pa. Code Ch. 53 (Commission Property,
+    read 2026-12-04) has no aircraft/drone provision. So PFBC access areas = ownership info + "follow posted rules",
+    never "allowed". Good "find somewhere to fly" candidates (step 4), especially for kayakers.
+  - DCNR six flying-site parks confirmed on pa.gov (read 2026-12-04): Beltzville, Benjamin Rush, Hillman,
+    Lackawanna, Prompton, Tuscarora. "Only the designated flying site within each park is open to UAS use";
+    operators "need to contact the park office". No site locations published. Benjamin Rush: "A large area devoted
+    to flying radio controlled model airplanes". Park offices: Beltzville 610-377-0045 beltzvillesp@pa.gov;
+    Benjamin Rush 215-639-4538 neshaminysp@pa.gov; Lackawanna 570-945-3239; Tuscarora 570-467-2404
+    tuscarorasp@pa.gov. Try OSM sport=model_aerodrome inside each park (Overpass was 502ing).
+  - Beltzville and Prompton parks sit on Corps (Philadelphia District) land; Blue Marsh project posts
+    "NO DRONE ZONE" (Facebook 2019). Raystown Facebook (2021) cites 36 CFR 327.4.
+  - Corps structures: REMIS polygons mostly miss lock chambers and dams in the river (Michael spotted L&D 3).
+    Fix in step 3b with OSM dam/lock lines buffered. Overpass is flaky: keep a committed snapshot fallback.
 - USACE (Michael, 2026-12-04: Allegheny locks missing). Verified so far: 36 CFR 327.4(b) "The operation of aircraft on
   project lands at locations other than those designated by the District Commander is prohibited" (LII, 65 FR 6899);
   Corps Lakes Gateway (corpslakes.erdc.dren.mil/employees/uas/uas.cfm, read 2026-12-04): "The operation of aircraft,

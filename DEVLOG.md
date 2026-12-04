@@ -111,3 +111,22 @@
   outgranted land. New known points: Allegheny L&D 2 and 4, Crooked Creek and Mahoning Creek lakes (Don't launch),
   Tioga-Hammond (Permission needed), Schenley Park and Blue Spruce Park (local park). 15 + 90 + 20 + 1 tests pass;
   browser-checked phone and desktop, axe 0.
+
+## 2026-12-04 Step 3b (branch feat/corps-structures)
+
+- Route was Codex in the scratch copy. Added six-tile Overpass ingest with project matching
+  and 30 m buffers for lock and dam ways. Baltimore District dam and weir ways use 152 m. Added PAD-US project
+  land, the Blue Marsh Lake rule, project rule deduplication and a default-visible structures overlay with ODbL
+  attribution in Sources.
+- The offline ingest built 5 PAD-US features and 23 structure zones from the supplied samples and current
+  Corps sites. Both reported Allegheny L&D 3 points returned “Don't launch here.” Pytest, core, web and MCP
+  tests and the static build passed. Statewide ingest and updated known points are pending review.
+- Claude review: Codex's 1.5 km proximity rule pulled in non-Corps dams (Cheswick ash pond, Robena slurry dams,
+  Lake Lynn hydro, Palmer Dam). Now a dam must be within 100 m of Corps land (sites, PAD-US, fee parcels), a lock
+  within 250 m, any non-Corps operator tag drops it, and Lake Lynn is excluded by id. A way's own name wins when it
+  contains a nearby project's name (Point Marion Dam). Overpass failures fall back to the committed snapshot
+  data/snapshots/osm_corps_structure_ways.json (ODbL), refreshed on each good fetch; manifest marks from_snapshot.
+  Test fixtures moved into ingest/tests/fixtures. Real build: 39 zones; new known points on the L&D 3 lock chamber
+  and dam, L&D 4 dam, Montgomery, Point Marion, Raystown Dam and land, Blue Marsh, F.E. Walter; Prompton SP now
+  Permission needed. 21 + 102 + 20 + 1 tests pass; browser-checked, axe 0.
+

@@ -17,7 +17,7 @@ from pathlib import Path
 from shapely import clip_by_rect, make_valid, unary_union
 from shapely.geometry import mapping, shape
 
-from . import arcgis
+from . import arcgis, corps
 from .normalize import PA_BBOX, check_layer, normalize_feature
 
 REPO = Path(__file__).resolve().parents[2]
@@ -46,10 +46,16 @@ EXPECTED = {
     "nps_tracts": (1265, 2350),
     "usace_sites": (35, 80),
     "usace_fee_parcels": (2000, 5000),
+    "usace_padus": (3, 15),
+    "usace_structures": (15, 80),
     "local_parks": (5000, 8000),
 }
 
-USACE_LAYERS = {"usace_sites", "usace_fee_parcels"}
+USACE_LAYERS = {"usace_sites", "usace_fee_parcels", "usace_padus", "usace_structures"}
+STRUCTURE_PROJECT_LAYERS = ("usace_sites", "usace_padus", "usace_fee_parcels")
+# Last good Overpass answer (ODbL, © OpenStreetMap contributors). Used when Overpass is down so the weekly build
+# never drops the locks and dams; refreshed on every successful fetch.
+STRUCTURE_SNAPSHOT = REPO / "data" / "snapshots" / "osm_corps_structure_ways.json"
 # Trim cross-border polygons before validation.
 CLIP_TO_PA = USACE_LAYERS | {"nps_boundaries", "nps_tracts"} | (FAA_EXPECTED.keys() - {"faa_stadiums"})
 
@@ -137,13 +143,37 @@ def dissolve_fee_parcels(features: list[dict]) -> list[dict]:
 
 
 def build_layer(s, name: str, src: dict) -> dict:
-    info = arcgis.layer_info(s, src["url"])
     fields = src["out_fields"]
-    query_fields = [*fields, "RPINTEREST"] if name == "usace_fee_parcels" else fields
-    envelope = PA_BBOX if name in USACE_LAYERS else FAA_QUERY_BBOX if name in FAA_EXPECTED else None
-    raw = arcgis.fetch_features(
-        s, src["url"], src.get("where", "1=1"), query_fields, envelope=envelope,
-    )
+    if name == "usace_structures":
+        projects = [
+            json.loads((DIST / f"{layer}.geojson").read_text())["features"]
+            for layer in STRUCTURE_PROJECT_LAYERS
+        ]
+        info = {}
+        try:
+            ways = corps.fetch_structure_ways(s, src["url"])
+        except Exception as error:  # noqa: BLE001 - any Overpass failure falls back to the snapshot
+            if not STRUCTURE_SNAPSHOT.exists():
+                raise
+            print(f"[{name}] Overpass failed ({error}); using snapshot {STRUCTURE_SNAPSHOT.name}", file=sys.stderr)
+            snapshot = json.loads(STRUCTURE_SNAPSHOT.read_text())
+            ways, info = snapshot["ways"], {"snapshot_fetched_at": snapshot["fetched_at"]}
+        raw = corps.structure_zones(ways, *projects)
+        if "snapshot_fetched_at" not in info:
+            kept = {i for zone in raw for i in zone["properties"]["osm_ids"]}
+            STRUCTURE_SNAPSHOT.parent.mkdir(parents=True, exist_ok=True)
+            STRUCTURE_SNAPSHOT.write_text(json.dumps({
+                "license": "ODbL 1.0, (c) OpenStreetMap contributors",
+                "fetched_at": dt.datetime.now(dt.UTC).date().isoformat(),
+                "ways": [w for w in ways if w["id"] in kept],
+            }, separators=(",", ":")))
+    else:
+        info = arcgis.layer_info(s, src["url"])
+        query_fields = [*fields, "RPINTEREST"] if name == "usace_fee_parcels" else fields
+        envelope = PA_BBOX if name in USACE_LAYERS else FAA_QUERY_BBOX if name in FAA_EXPECTED else None
+        raw = arcgis.fetch_features(
+            s, src["url"], src.get("where", "1=1"), query_fields, envelope=envelope,
+        )
     out, repaired, dropped = [], 0, 0
     for f in raw:
         props = f.get("properties") or {}
@@ -170,6 +200,8 @@ def build_layer(s, name: str, src: dict) -> dict:
             clean["properties"] = {k: v for k, v in props.items() if v is not None and v != ""}
         if name in USACE_LAYERS:
             clean["properties"] = {k: v.strip() if isinstance(v, str) else v for k, v in clean["properties"].items()}
+        if name == "usace_padus":
+            clean["properties"].update(corps.padus_project(clean["properties"]["Unit_Nm"]))
         clean["geometry"] = simplify_geometry(clean["geometry"])
         clean["geometry"]["coordinates"] = _round(clean["geometry"]["coordinates"])
         clean["bbox"] = _round(clean["bbox"])
@@ -185,6 +217,8 @@ def build_layer(s, name: str, src: dict) -> dict:
             if value:
                 dates.append(dt.datetime.strptime(value, "%m/%d/%Y").date().isoformat())
         extra["map_eff_max"] = max(dates, default=None)
+    if info.get("snapshot_fetched_at"):
+        extra["from_snapshot"] = info["snapshot_fetched_at"]
 
     body = collection_json(out)
     if name == "usace_fee_parcels" and len(body) > 3_000_000:
@@ -224,6 +258,15 @@ def main(argv: list[str] | None = None) -> int:
     wanted = [n for n, src in sources.items() if src["phase"] <= args.phase and n in EXPECTED]
     if args.only:
         wanted = [n for n in args.only.split(",") if n in sources]
+
+    if "usace_structures" in wanted:
+        # Reuse project layers from dist if building just the structures, and build any missing ones first.
+        for layer in STRUCTURE_PROJECT_LAYERS:
+            if layer in wanted:
+                wanted.remove(layer)
+            elif (DIST / f"{layer}.geojson").exists():
+                continue
+            wanted.insert(wanted.index("usace_structures"), layer)
 
     manifest_path = DIST / "manifest.json"
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {"layers": {}}
