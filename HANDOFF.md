@@ -7,13 +7,12 @@
   from manifest.json). Decide how data/dist gets to GitHub Pages (CI runs the ingest, or commit a simplified build).
 - Public on GitHub: https://github.com/MichaelAPerry/PennFly (main = Phase 1, 850aec9). Commits use the GitHub
   noreply email (repo-local git config). Forgejo: goes in the obsidian-order org (Michael, 2026-12-03); remote `forgejo` =
-  git@forgejo:obsidian-order/PennFly.git. `agent` can't create repos (no token, push-to-create off); waiting on
-  Michael to create it or give `agent` create rights + FORGEJO_TOKEN, then `git push forgejo main`.
+  git@forgejo:obsidian-order/PennFly.git. Michael created the repo; main and feature branches are pushed.
   Remote `origin` = GitHub (the DeepSeek box keys approval off `origin`).
 - Michael 2026-12-03: public repo, so DeepSeek and Codex do the lion's share of the work. NPS layer done on branch
   feat/nps-layer (pushed to both remotes), waiting on Michael to merge. Next: Phase 2 web map (Codex if under its
   ceiling, else DeepSeek), then Phase 3 airspace. Repo is in approved-repos (Claude added it, Michael's OK).
-- Forgejo token for `agent` (FORGEJO_TOKEN in nas.env) pending from Michael; until then he creates repos in the UI.
+- Forgejo token for `agent` is in nas.env (FORGEJO_TOKEN, 2026-12-03): agents can create obsidian-order repos via the API.
 
 ## Decisions
 - Core is dependency-free JS (runs in browser and Node); ingest is Python (shapely/pyproj/requests via uv).
