@@ -122,3 +122,29 @@ export function stadiumCircles(collection, radiusM) {
     }),
   };
 }
+
+export function formatPointHash({ lat, lon }) {
+  return `#${+lat.toFixed(6)},${+lon.toFixed(6)}`;
+}
+
+export function parsePointHash(hash) {
+  return hash.startsWith('#') ? parsePoint(hash.slice(1)) : null;
+}
+
+export function nominatimUrl(query) {
+  const params = new URLSearchParams({
+    format: 'jsonv2', limit: '5', countrycodes: 'us',
+    viewbox: '-80.52,42.27,-74.69,39.72', bounded: '1', q: query.trim(),
+  });
+  return `https://nominatim.openstreetmap.org/search?${params}`;
+}
+
+export function parseNominatimResults(data) {
+  if (!Array.isArray(data)) throw new TypeError('Expected Nominatim results.');
+  return data.flatMap(item => {
+    if (typeof item?.lat !== 'string' || typeof item.lon !== 'string' ||
+        typeof item.display_name !== 'string' || !item.display_name.trim()) return [];
+    const point = parsePoint(`${item.lat},${item.lon}`);
+    return point ? [{ ...point, label: item.display_name }] : [];
+  }).slice(0, 5);
+}

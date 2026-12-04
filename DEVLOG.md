@@ -46,3 +46,16 @@
   bars municipalities from regulating drone ownership or operation unless a statute allows it, so local
   ordinances can't change a verdict. Michael: the layers "don't really add anything". Codex run stopped before
   any output; nothing merged. Not-checked list still tells users about private property and local permits.
+
+## 2026-12-03 Phase 4 (branch feat/phase4)
+- Route: Codex (scratch copy, offline, ~62k tokens). Built core/src/grid.js (uniform 0.05 deg spatial index,
+  checked identical to brute force on 350 points), core/src/nearest.js (ring search, 100 m steps to 10 km: nearest
+  "no restriction found" and nearest "not restricted" spots, shared caveat text), web nearest-spot button with
+  dashed lines, Nominatim address search (submit only, 1 req/s, privacy note, not cached), shareable #lat,lon
+  links, dependency-free stdio MCP server (mcp/: check_launch_point, nearest_alternative), weekly Monday rebuild.
+- Claude review: rounded share-link and MCP coordinates to 6 decimals, painted "Searching…" before the synchronous
+  search, moved the button under the headline (it was below the not-checked list on phones), better empty-search
+  hint (Nominatim finds "Beaver Stadium" but not "Beaver Stadium, State College": it is in College Township).
+  Census geocoder rejected: no CORS. 13 pytest + 68 core + 15 web + 1 MCP pass; browser-checked desktop and phone
+  (share link, nearest 0.13-0.19 s at Letterkenny, check-this-spot, live address search); MCP smoke-tested over stdio.
+- Not done: PMTiles/lighter first load (needs tippecanoe, not in Codex's sandbox).

@@ -23,10 +23,20 @@
     <span id="basemap" role="status" hidden>Basemap unavailable</span>
     <div class="credits">
       <a href="https://openfreemap.org/">OpenFreeMap</a> ·
-      <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> ·
+      <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> ·
       <a href="#sources" id="agency-credits">PGC · DCNR · PennDOT · NPS</a>
     </div>
     <section class="sheet" aria-label="Launch check">
+      <form id="address-search">
+        <label for="address">Address or place in Pennsylvania</label>
+        <div class="coordinate-row">
+          <input id="address" type="search" required autocomplete="off" aria-describedby="address-privacy">
+          <button id="address-submit" disabled>Search</button>
+        </div>
+        <p id="address-privacy">Search by OpenStreetMap Nominatim. Your search text is sent to OpenStreetMap.</p>
+      </form>
+      <p id="address-status" role="status"></p>
+      <ul id="address-results" hidden></ul>
       <form id="coordinates">
         <label for="point">Coordinates (latitude, longitude)</label>
         <div class="coordinate-row">

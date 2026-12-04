@@ -1,5 +1,11 @@
-import { buildIndex, checkPoint, DISCLAIMER, DRONE_SITE_PARKS, SOURCES, STADIUM_RADIUS_M } from './core/index.js';
-import { CEILING_BANDS, ceilingBandFilter, stadiumCircles, dateOnly, firstSymbolLayerId, parsePoint, provenanceView, sourceLabel, targetZoom, verdictView } from './view.js';
+import {
+  ALTERNATIVE_CAVEAT, ALTERNATIVE_SITE_CAUTION, alternativeDistance, nearestAlternative, VERDICT,
+  buildIndex, checkPoint, DISCLAIMER, DRONE_SITE_PARKS, SOURCES, STADIUM_RADIUS_M,
+} from './core/index.js';
+import {
+  CEILING_BANDS, ceilingBandFilter, dateOnly, firstSymbolLayerId, formatPointHash, nominatimUrl,
+  parseNominatimResults, parsePoint, parsePointHash, provenanceView, sourceLabel, stadiumCircles, targetZoom, verdictView,
+} from './view.js';
 
 const byId = id => document.getElementById(id);
 const status = byId('status');
@@ -208,7 +214,7 @@ async function fetchBasemapStyle() {
   }
 }
 
-async function createMap(data, manifest, index, runCheck) {
+async function createMap(data, manifest, index, runCheck, initialLines) {
   const plain = {
     version: 8,
     sources: {},
@@ -233,12 +239,123 @@ async function createMap(data, manifest, index, runCheck) {
   const overlays = makeOverlays(index).filter(overlay => data[overlay.source]);
   addControls(map, overlays);
   const beforeId = firstSymbolLayerId(style);
-  map.once('load', () => addOverlays(map, overlays, data, manifest, beforeId));
+  map.once('load', () => {
+    addOverlays(map, overlays, data, manifest, beforeId);
+    map.addSource('pennfly-alternatives', { type: 'geojson', data: initialLines() });
+    map.addLayer({
+      id: 'pennfly-alternatives', source: 'pennfly-alternatives', type: 'line',
+      paint: { 'line-color': '#17352f', 'line-width': 3, 'line-dasharray': [2, 2] },
+    }, beforeId);
+  });
 
   map.on('error', event => {
     if (basemapNotice.hidden && !event.sourceId?.startsWith('pennfly-')) basemapNotice.hidden = false;
   });
   return map;
+}
+
+function alternativeLines(point, alternatives) {
+  return {
+    type: 'FeatureCollection',
+    features: alternatives.map(({ lat, lon }) => ({
+      type: 'Feature', properties: {},
+      geometry: { type: 'LineString', coordinates: [[point.lon, point.lat], [lon, lat]] },
+    })),
+  };
+}
+
+function addAlternativeSearch(index, point, runCheck, drawLines) {
+  const button = element('button', 'Find the nearest spot with no restriction found');
+  const output = element('div');
+  button.type = 'button';
+  button.className = 'find-alternative';
+  // Right under the headline: at the bottom of a long panel nobody finds it on a phone.
+  const headline = byId('result').querySelector('h2 + p');
+  if (headline) headline.after(button, output); else byId('result').append(button, output);
+  button.addEventListener('click', () => {
+    button.disabled = true;
+    output.replaceChildren(element('p', 'Searching…'));
+    // Let the browser paint "Searching…" before the synchronous search (about a second on a slow phone).
+    setTimeout(() => showAlternatives(), 30);
+  });
+  function showAlternatives() {
+    output.replaceChildren();
+    const { ok, not_restricted, searched_m } = nearestAlternative(index, point);
+    for (const [label, spot] of [
+      ['Nearest no-restriction spot', ok],
+      ["Nearest spot that isn't restricted", not_restricted],
+    ]) {
+      const line = element('p', `${label}: ${spot ? alternativeDistance(spot) : `none found within ${searched_m / 1000} km`}`);
+      if (spot) {
+        const check = link('Check this spot', formatPointHash(spot));
+        check.addEventListener('click', event => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          runCheck(spot);
+        });
+        line.append(' · ', check);
+      }
+      output.append(line);
+      if (spot) {
+        const note = spot.result.verdict === VERDICT.OK
+          ? ALTERNATIVE_CAVEAT : `${spot.result.headline} ${ALTERNATIVE_SITE_CAUTION}`;
+        output.append(element('p', note));
+      }
+    }
+    drawLines(alternativeLines(point, [...new Set([ok, not_restricted].filter(Boolean))]));
+  }
+}
+
+function enableAddressSearch(runCheck) {
+  const form = byId('address-search');
+  const input = byId('address');
+  const submit = byId('address-submit');
+  const results = byId('address-results');
+  const message = byId('address-status');
+  let lastRequest = -Infinity;
+  let pending = false;
+  submit.disabled = false;
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const query = input.value.trim();
+    if (!query || pending || performance.now() - lastRequest < 1000) return;
+    results.replaceChildren();
+    results.hidden = true;
+    const connectionMessage = 'Address search needs a connection. Coordinates and map taps still work offline.';
+    if (!navigator.onLine) {
+      message.textContent = connectionMessage;
+      return;
+    }
+    lastRequest = performance.now();
+    pending = true;
+    submit.disabled = true;
+    message.textContent = 'Searching…';
+    try {
+      const matches = parseNominatimResults(await readJson(nominatimUrl(query), {
+        cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer',
+        signal: AbortSignal.timeout(10000),
+      }));
+      for (const match of matches) {
+        const choice = element('button', match.label);
+        choice.type = 'button';
+        choice.addEventListener('click', () => {
+          results.hidden = true;
+          message.textContent = '';
+          runCheck(match);
+        });
+        const item = element('li');
+        item.append(choice);
+        results.append(item);
+      }
+      results.hidden = !matches.length;
+      message.textContent = matches.length ? '' : 'No matches. Try just the place name or street address, without the town.';
+    } catch {
+      message.textContent = connectionMessage;
+    } finally {
+      pending = false;
+      submit.disabled = false;
+    }
+  });
 }
 
 async function readJson(path, options) {
@@ -286,9 +403,22 @@ async function start() {
 
   let map;
   let marker;
+  let lines = alternativeLines(null, []);
+  function drawLines(data) {
+    lines = data;
+    map?.getSource('pennfly-alternatives')?.setData(lines);
+  }
   function runCheck(point, recenter = true) {
     pointInput.value = `${point.lat.toFixed(6)}, ${point.lon.toFixed(6)}`;
-    renderVerdict(checkPoint(point, index));
+    const hash = formatPointHash(point);
+    if (location.hash !== hash) history.replaceState(null, '', hash);
+    const result = checkPoint(point, index);
+    renderVerdict(result);
+    drawLines(alternativeLines(null, []));
+    if (result.verdict === VERDICT.RESTRICTED ||
+        (result.verdict === VERDICT.CHECK && result.label !== 'Outside Pennsylvania')) {
+      addAlternativeSearch(index, result.point, runCheck, drawLines);
+    }
     if (map) {
       const coordinates = [point.lon, Math.max(-85.05, Math.min(85.05, point.lat))];
       marker ??= new maplibregl.Marker({ color: '#17352f' });
@@ -299,7 +429,7 @@ async function start() {
   }
 
   try {
-    map = await createMap(data, manifest, index, runCheck);
+    map = await createMap(data, manifest, index, runCheck, () => lines);
   } catch (error) {
     console.error(error);
     document.querySelector('.map-tools details').hidden = true;
@@ -307,6 +437,14 @@ async function start() {
 
   status.textContent = map ? 'Click the map or enter coordinates to check a launch point.' :
     'Map unavailable. Enter coordinates or use your location.';
+
+  enableAddressSearch(runCheck);
+  const checkHash = () => {
+    const point = parsePointHash(location.hash);
+    if (point) runCheck(point);
+  };
+  window.addEventListener('hashchange', checkHash);
+  checkHash();
 
   byId('coordinates').addEventListener('submit', event => {
     event.preventDefault();

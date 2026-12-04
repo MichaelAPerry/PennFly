@@ -5,9 +5,13 @@
 export function pointInRing(lon, lat, ring) {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i];
-    const [xj, yj] = ring[j];
-    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+    const yi = ring[i][1];
+    const yj = ring[j][1];
+    if (yi > lat !== yj > lat) {
+      const xi = ring[i][0];
+      const xj = ring[j][0];
+      if (lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+    }
   }
   return inside;
 }
@@ -54,10 +58,14 @@ export function distanceToBoundaryM(lon, lat, geometry) {
   return best;
 }
 
+export function bboxPaddingDegrees(lat, metres) {
+  const { kx, ky } = scale(lat);
+  return [metres / kx, metres / ky];
+}
+
 /** bbox = [minLon, minLat, maxLon, maxLat], grown by `padM` metres. */
 export function inBbox(lon, lat, bbox, padM = 0) {
-  const { kx, ky } = scale(lat);
-  const px = padM / kx, py = padM / ky;
+  const [px, py] = bboxPaddingDegrees(lat, padM);
   return lon >= bbox[0] - px && lon <= bbox[2] + px && lat >= bbox[1] - py && lat <= bbox[3] + py;
 }
 
