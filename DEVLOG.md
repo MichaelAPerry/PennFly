@@ -40,3 +40,9 @@
 - Gray rectangle on the phone-size map in screenshots: a headless Chromium full-viewport screenshot artifact, not
   a page bug (the canvas pixels are correct and clipped screenshots are clean). Michael confirmed the map works on
   his phone (2026-12-03). For phone visual checks, use clipped screenshots.
+
+## 2026-12-03 Municipal data: decided against
+- Looked at PennDOT municipal boundaries (2,567) and DCNR local parks (6,461). 53 Pa.C.S. § 305 (Act 78 of 2018)
+  bars municipalities from regulating drone ownership or operation unless a statute allows it, so local
+  ordinances can't change a verdict. Michael: the layers "don't really add anything". Codex run stopped before
+  any output; nothing merged. Not-checked list still tells users about private property and local permits.
