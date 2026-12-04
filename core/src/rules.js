@@ -25,6 +25,12 @@ export const SOURCES = {
     url: 'https://elibrary.dcnr.pa.gov/GetDocument?docId=3411385&DocName=Drone%20Policy.pdf',
     verified: '2026-12-03',
   },
+  nps_uas: {
+    agency: 'National Park Service',
+    title: 'Unmanned Aircraft in the National Parks (Policy Memorandum 14-05, 36 CFR 1.5)',
+    url: 'https://www.nps.gov/articles/unmanned-aircraft-in-the-national-parks.htm',
+    verified: '2026-12-03',
+  },
   faa_b4ufly: {
     agency: 'FAA',
     title: 'B4UFLY and LAANC',
@@ -125,22 +131,93 @@ const forest = (p) => {
   };
 };
 
+const npsUnitName = (p, index) => {
+  const code = p.UNIT_CODE || p.ALPHA;
+  return p.UNIT_NAME || index?.nps?.unitNames?.[code] || code || 'a National Park Service unit';
+};
+
+const npsRestricted = (name, layer, note = '') => ({
+  id: 'nps.federal_land',
+  verdict: VERDICT.RESTRICTED,
+  layer,
+  place: name,
+  summary:
+    `Inside ${name}. The National Park Service prohibits launching, landing or operating unmanned aircraft on lands and waters ` +
+    'it administers (NPS Policy Memorandum 14-05, under 36 CFR 1.5), unless the superintendent approves in writing.' + note,
+  quote:
+    'This action applies to the launching, landing, and operation of uncrewed aircraft on lands and waters administered by the NPS.',
+  alternative: 'Do not launch here. Move outside the park onto land where you have the owner\'s permission.',
+  source: SOURCES.nps_uas,
+});
+
+const npsInholding = (name, layer) => ({
+  id: 'nps.inholding',
+  verdict: VERDICT.CHECK,
+  layer,
+  place: name,
+  summary:
+    `Inside the ${name} boundary, but this parcel may not be NPS-owned. NPS bans drones on land and water it administers; ` +
+    'private land needs the owner\'s permission. Contact the park.',
+  quote: null,
+  alternative: null,
+  source: SOURCES.nps_uas,
+});
+
+const npsBoundary = (p, index) => {
+  const name = npsUnitName(p, index);
+  const code = p.UNIT_CODE || p.ALPHA;
+  if (index?.nps?.unitsWithTracts?.has(code)) return npsInholding(name, 'nps_boundaries');
+  return npsRestricted(
+    name,
+    'nps_boundaries',
+    ' The park does not publish ownership data for this unit, so PennFly treats the whole unit as NPS land.',
+  );
+};
+
+const npsTract = (p, index) => {
+  const name = npsUnitName(p, index);
+  const status = p.STATUS ?? p.Status ?? p.status;
+  const interest = p.Interest ?? p.INTEREST ?? p.interest;
+  const fee = status === 'Federal' && interest === 'Federal Land (Fee)';
+  if (fee) return npsRestricted(name, 'nps_tracts');
+  if (status === 'Public') return npsPublicTract(name);
+  return npsInholding(name, 'nps_tracts');
+};
+
+// State- or city-owned land inside a park. Some of it is administered by NPS (Independence Hall is city-owned),
+// where the NPS ban applies; some is ordinary state land the park boundary crosses (much of the Appalachian Trail).
+const npsPublicTract = (name) => ({
+  id: 'nps.public_tract',
+  verdict: VERDICT.CHECK,
+  layer: 'nps_tracts',
+  place: name,
+  summary:
+    `Inside ${name}, on land owned by a state or local government. Some parcels like this are administered by the ` +
+    'National Park Service, and the NPS drone ban applies there. Do not launch unless the park confirms this parcel is not NPS-administered.',
+  quote:
+    'This action applies to the launching, landing, and operation of uncrewed aircraft on lands and waters administered by the NPS.',
+  alternative: 'Ask the park before launching, or move outside the park boundary.',
+  source: SOURCES.nps_uas,
+});
+
 /** Turn one matched feature into the rule it triggers. */
 export const RULE_FOR_LAYER = {
   game_lands: sgl,
   state_parks: park,
   state_forests: forest,
+  nps_boundaries: npsBoundary,
+  nps_tracts: npsTract,
 };
 
-/** Shown when no state-land rule applies. */
+/** Shown when no state or NPS land rule applies. */
 export const NO_STATE_RULE = {
   id: 'none.state_land',
   verdict: VERDICT.OK,
   layer: null,
   place: null,
   summary:
-    'No Pennsylvania state game land, state park or state forest launch rule applies at this spot. You still need the ' +
-    'landowner\'s permission, must follow any local ordinance, and must follow FAA airspace rules.',
+    'No Pennsylvania state game land, state park, state forest or National Park Service launch rule applies at this spot. ' +
+    'You still need the landowner\'s permission, must follow any local ordinance, and must follow FAA airspace rules.',
   quote: null,
   alternative: null,
   source: null,
@@ -155,6 +232,6 @@ export const DISCLAIMER =
 export const NOT_CHECKED = [
   'FAA airspace class, UAS Facility Map ceilings and LAANC (planned: Phase 3). Check B4UFLY before every flight.',
   'Temporary Flight Restrictions (TFRs) and National Security UAS Flight Restrictions. Check tfr.faa.gov and B4UFLY.',
-  'Federal land (for example National Park Service units, which generally prohibit launching, landing or operating drones under 36 CFR 1.5 closures), county and municipal parks, and local ordinances.',
+  'Other federal land (for example military installations and lands managed by other federal agencies), county and municipal parks, and local ordinances.',
   'Private property: you need the landowner\'s permission to launch.',
 ];

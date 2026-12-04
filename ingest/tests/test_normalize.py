@@ -1,7 +1,8 @@
 import pytest
 from shapely.geometry import shape
 
-from pennfly_ingest.normalize import ValidationError, check_layer, normalize_feature
+from pennfly_ingest.build import clip_to_pa
+from pennfly_ingest.normalize import PA_BBOX, ValidationError, check_layer, normalize_feature
 
 
 def feat(coords, **props):
@@ -40,3 +41,17 @@ def test_count_check():
     check_layer("counties", [{}] * 67, 67, 67)
     with pytest.raises(ValidationError):
         check_layer("counties", [{}] * 66, 67, 67)
+
+
+def test_clip_to_pa_drops_outside_geometry_and_trims_edge():
+    outside = feat([[-70, 40.5], [-69.9, 40.5], [-69.9, 40.6], [-70, 40.6], [-70, 40.5]])
+    assert clip_to_pa(outside) is None
+
+    x1 = PA_BBOX[2]
+    straddling = feat([[x1 - 0.1, 40.5], [x1 + 0.1, 40.5], [x1 + 0.1, 40.6], [x1 - 0.1, 40.6], [x1 - 0.1, 40.5]])
+    out = clip_to_pa(straddling)
+    assert out is not None
+    g = shape(out["geometry"])
+    assert g.bounds[0] >= PA_BBOX[0] and g.bounds[1] >= PA_BBOX[1]
+    assert g.bounds[2] <= x1 and g.bounds[3] <= PA_BBOX[3]
+    assert out["properties"] == {}

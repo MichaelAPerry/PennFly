@@ -1,19 +1,162 @@
 {
   "_comment": "Real places with an expected verdict against the live data. Each was checked against the map and the place's real-world identity on 2026-12-03. If one fails after a data refresh, look at the boundary change before editing the expectation.",
   "points": [
-    {"name": "SGL 176, Scotia Barrens (Centre Co.)", "lat": 40.77395, "lon": -77.97193, "verdict": "restricted", "rule": "pgc.state_game_lands", "place": "State Game Lands #176", "county": "CENTRE"},
-    {"name": "SGL 211, Stony Valley (Dauphin Co.)", "lat": 40.46389, "lon": -76.67139, "verdict": "restricted", "rule": "pgc.state_game_lands", "place": "State Game Lands #211"},
-    {"name": "SGL 247 (Armstrong Co.)", "lat": 40.77193, "lon": -79.57819, "verdict": "restricted", "rule": "pgc.state_game_lands", "place": "State Game Lands #247"},
-    {"name": "Ricketts Glen State Park, Falls Trail", "lat": 41.3328, "lon": -76.2733, "verdict": "restricted", "rule": "dcnr.state_park", "place": "Ricketts Glen State Park"},
-    {"name": "Presque Isle State Park", "lat": 42.159, "lon": -80.11, "verdict": "restricted", "rule": "dcnr.state_park", "county": "ERIE"},
-    {"name": "Leonard Harrison State Park, Pine Creek Gorge", "lat": 41.697, "lon": -77.454, "verdict": "restricted", "rule": "dcnr.state_park"},
-    {"name": "Beltzville State Park (has a flying site)", "lat": 40.8628, "lon": -75.6267, "verdict": "check", "rule": "dcnr.state_park.flying_site_park", "place": "Beltzville State Park"},
-    {"name": "Prompton State Park (has a flying site)", "lat": 41.61365, "lon": -75.33845, "verdict": "check", "rule": "dcnr.state_park.flying_site_park", "place": "Prompton State Park"},
-    {"name": "Quehanna Wild Area", "lat": 41.17, "lon": -78.2, "verdict": "restricted", "rule": "dcnr.state_forest.wild_natural_area"},
-    {"name": "Thickhead Wild Area, Rothrock SF", "lat": 40.73, "lon": -77.75, "verdict": "restricted", "rule": "dcnr.state_forest.wild_natural_area"},
-    {"name": "Rothrock State Forest, general land", "lat": 40.68665, "lon": -77.71161, "verdict": "check", "rule": "dcnr.state_forest"},
-    {"name": "Beaver Stadium lot, State College (no state land)", "lat": 40.8122, "lon": -77.8561, "verdict": "ok", "rule": "none.state_land", "county": "CENTRE"},
-    {"name": "PA Capitol, Harrisburg (no state land rule)", "lat": 40.2644, "lon": -76.8836, "verdict": "ok", "rule": "none.state_land", "county": "DAUPHIN"},
-    {"name": "Baltimore, MD (outside PA)", "lat": 39.29, "lon": -76.61, "verdict": "check", "rule": null, "county": null}
+    {
+      "name": "SGL 176, Scotia Barrens (Centre Co.)",
+      "lat": 40.77395,
+      "lon": -77.97193,
+      "verdict": "restricted",
+      "rule": "pgc.state_game_lands",
+      "place": "State Game Lands #176",
+      "county": "CENTRE"
+    },
+    {
+      "name": "SGL 211, Stony Valley (Dauphin Co.)",
+      "lat": 40.46389,
+      "lon": -76.67139,
+      "verdict": "restricted",
+      "rule": "pgc.state_game_lands",
+      "place": "State Game Lands #211"
+    },
+    {
+      "name": "SGL 247 (Armstrong Co.)",
+      "lat": 40.77193,
+      "lon": -79.57819,
+      "verdict": "restricted",
+      "rule": "pgc.state_game_lands",
+      "place": "State Game Lands #247"
+    },
+    {
+      "name": "Ricketts Glen State Park, Falls Trail",
+      "lat": 41.3328,
+      "lon": -76.2733,
+      "verdict": "restricted",
+      "rule": "dcnr.state_park",
+      "place": "Ricketts Glen State Park"
+    },
+    {
+      "name": "Presque Isle State Park",
+      "lat": 42.159,
+      "lon": -80.11,
+      "verdict": "restricted",
+      "rule": "dcnr.state_park",
+      "county": "ERIE"
+    },
+    {
+      "name": "Leonard Harrison State Park, Pine Creek Gorge",
+      "lat": 41.697,
+      "lon": -77.454,
+      "verdict": "restricted",
+      "rule": "dcnr.state_park"
+    },
+    {
+      "name": "Beltzville State Park (has a flying site)",
+      "lat": 40.8628,
+      "lon": -75.6267,
+      "verdict": "check",
+      "rule": "dcnr.state_park.flying_site_park",
+      "place": "Beltzville State Park"
+    },
+    {
+      "name": "Prompton State Park (has a flying site)",
+      "lat": 41.61365,
+      "lon": -75.33845,
+      "verdict": "check",
+      "rule": "dcnr.state_park.flying_site_park",
+      "place": "Prompton State Park"
+    },
+    {
+      "name": "Quehanna Wild Area",
+      "lat": 41.17,
+      "lon": -78.2,
+      "verdict": "restricted",
+      "rule": "dcnr.state_forest.wild_natural_area"
+    },
+    {
+      "name": "Thickhead Wild Area, Rothrock SF",
+      "lat": 40.73,
+      "lon": -77.75,
+      "verdict": "restricted",
+      "rule": "dcnr.state_forest.wild_natural_area"
+    },
+    {
+      "name": "Rothrock State Forest, general land",
+      "lat": 40.68665,
+      "lon": -77.71161,
+      "verdict": "check",
+      "rule": "dcnr.state_forest"
+    },
+    {
+      "name": "Beaver Stadium lot, State College (no state land)",
+      "lat": 40.8122,
+      "lon": -77.8561,
+      "verdict": "ok",
+      "rule": "none.state_land",
+      "county": "CENTRE"
+    },
+    {
+      "name": "PA Capitol, Harrisburg (no state land rule)",
+      "lat": 40.2644,
+      "lon": -76.8836,
+      "verdict": "ok",
+      "rule": "none.state_land",
+      "county": "DAUPHIN"
+    },
+    {
+      "name": "Baltimore, MD (outside PA)",
+      "lat": 39.29,
+      "lon": -76.61,
+      "verdict": "check",
+      "rule": null,
+      "county": null
+    },
+    {
+      "name": "Gettysburg, High Water Mark (federal fee tract)",
+      "lat": 39.8126,
+      "lon": -77.2357,
+      "verdict": "restricted",
+      "rule": "nps.federal_land",
+      "place": "Gettysburg National Military Park",
+      "county": "ADAMS"
+    },
+    {
+      "name": "Valley Forge, National Memorial Arch",
+      "lat": 40.0967,
+      "lon": -75.4275,
+      "verdict": "restricted",
+      "rule": "nps.federal_land",
+      "place": "Valley Forge National Historical Park"
+    },
+    {
+      "name": "Delaware Water Gap NRA, Dingmans Falls (no tract data: whole unit)",
+      "lat": 41.2293,
+      "lon": -74.8873,
+      "verdict": "restricted",
+      "rule": "nps.federal_land",
+      "place": "Delaware Water Gap National Recreation Area",
+      "county": "PIKE"
+    },
+    {
+      "name": "Flight 93 National Memorial",
+      "lat": 40.0517,
+      "lon": -78.9044,
+      "verdict": "restricted",
+      "rule": "nps.federal_land"
+    },
+    {
+      "name": "Upper Delaware, private parcel at Lackawaxen",
+      "lat": 41.484,
+      "lon": -74.987,
+      "verdict": "check",
+      "rule": "nps.inholding",
+      "place": "Upper Delaware Scenic and Recreational River"
+    },
+    {
+      "name": "Independence Hall (city-owned, NPS-administered)",
+      "lat": 39.9489,
+      "lon": -75.15,
+      "verdict": "check",
+      "rule": "nps.public_tract"
+    }
   ]
 }

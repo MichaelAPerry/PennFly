@@ -12,7 +12,7 @@ const PA_BBOX = [-80.52, 39.72, -74.69, 42.27];
 
 /**
  * Prepare loaded GeoJSON for queries.
- * @param {Record<string, GeoJSON.FeatureCollection>} layers  keys: game_lands, state_parks, state_forests, counties
+ * @param {Record<string, GeoJSON.FeatureCollection>} layers  keys: game_lands, state_parks, state_forests, counties, nps_boundaries, nps_tracts
  * @param {object} [manifest]  data/dist/manifest.json, for provenance and dates
  */
 export function buildIndex(layers, manifest = null) {
@@ -21,6 +21,20 @@ export function buildIndex(layers, manifest = null) {
     if (!fc) continue;
     index.layers[name] = fc.features.map((f) => ({ f, bbox: f.bbox || bboxOf(f.geometry) }));
   }
+
+  // NPS needs one pre-pass: boundary verdicts depend on whether the unit has any tracts,
+  // and tract features do not carry the unit name.
+  const nps = { unitNames: {}, unitsWithTracts: new Set() };
+  for (const { f } of index.layers.nps_boundaries || []) {
+    const p = f.properties || {};
+    const code = p.UNIT_CODE || p.ALPHA;
+    if (code) nps.unitNames[code] = p.UNIT_NAME || code;
+  }
+  for (const { f } of index.layers.nps_tracts || []) {
+    const code = (f.properties || {}).ALPHA;
+    if (code) nps.unitsWithTracts.add(code);
+  }
+  index.nps = nps;
   return index;
 }
 
@@ -34,7 +48,7 @@ function nearRestricted(index, lon, lat, insideRuleIds, bufferM) {
   for (const name of Object.keys(RULE_FOR_LAYER)) {
     for (const { f, bbox } of index.layers[name] || []) {
       if (!inBbox(lon, lat, bbox, bufferM)) continue;
-      const rule = RULE_FOR_LAYER[name](f.properties);
+      const rule = RULE_FOR_LAYER[name](f.properties, index);
       if (rule.verdict !== VERDICT.RESTRICTED || insideRuleIds.has(rule.place)) continue;
       if (pointInGeometry(lon, lat, f.geometry)) continue;
       const d = distanceToBoundaryM(lon, lat, f.geometry);
@@ -78,20 +92,25 @@ export function checkPoint(point, index, opts = {}) {
   if (!inPA) {
     return {
       ...base, verdict: VERDICT.CHECK, label: 'Outside Pennsylvania',
-      headline: 'This spot is outside Pennsylvania. PennFly only covers Pennsylvania state lands.',
+      headline: 'This spot is outside Pennsylvania. PennFly only covers Pennsylvania state and NPS lands.',
       rules: [], near_boundaries: [],
     };
   }
 
   const rules = [];
   for (const name of Object.keys(RULE_FOR_LAYER)) {
-    for (const { f } of hits(index, name, lon, lat)) rules.push(RULE_FOR_LAYER[name](f.properties));
+    for (const { f } of hits(index, name, lon, lat)) rules.push(RULE_FOR_LAYER[name](f.properties, index));
+  }
+  // Inside an NPS tract, the tract's own ownership rule replaces the unit-wide "may be an inholding" fallback.
+  if (rules.some((r) => r.layer === 'nps_tracts')) {
+    for (let i = rules.length - 1; i >= 0; i--) if (rules[i].layer === 'nps_boundaries' && rules[i].id === 'nps.inholding') rules.splice(i, 1);
   }
   if (rules.length === 0) rules.push(NO_STATE_RULE);
   rules.sort((a, b) => VERDICT_RANK[b.verdict] - VERDICT_RANK[a.verdict]);
 
   let verdict = rules[0].verdict;
-  const near = nearRestricted(index, lon, lat, new Set(rules.map((r) => r.place)), bufferM);
+  const restrictedPlaces = new Set(rules.filter((r) => r.verdict === VERDICT.RESTRICTED).map((r) => r.place));
+  const near = nearRestricted(index, lon, lat, restrictedPlaces, bufferM);
   if (near.length && VERDICT_RANK[verdict] < VERDICT_RANK[VERDICT.CHECK]) verdict = VERDICT.CHECK;
 
   const top = rules[0];
@@ -99,7 +118,7 @@ export function checkPoint(point, index, opts = {}) {
   if (verdict === VERDICT.RESTRICTED) headline = `Don't launch here: ${top.place}.`;
   else if (top.verdict === VERDICT.CHECK) headline = `Check carefully: ${top.place}.`;
   else if (near.length) headline = `Check carefully: ${near[0].distance_m} m from ${near[0].place}. Boundaries are approximate.`;
-  else headline = 'No state-land launch ban here. Check airspace before you fly.';
+  else headline = 'No state or NPS land launch ban here. Check airspace before you fly.';
 
   return { ...base, verdict, label: VERDICT_LABEL[verdict], headline, rules, near_boundaries: near };
 }

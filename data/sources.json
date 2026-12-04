@@ -76,6 +76,41 @@
       "attribution": "Data: Pennsylvania Department of Transportation. Converted to WGS84 GeoJSON by PennFly.",
       "license": "PennDOT open data."
     },
+    "nps_boundaries": {
+      "phase": 1,
+      "title": "National Park Service unit boundaries",
+      "agency": "National Park Service, Land Resources Division",
+      "dataset": "NPS Land Resources Division Boundary and Tract Data Service, layer 2 (nps_boundary). Pennsylvania units are selected by UNIT_CODE because STATE is not reliably PA (for example DEWA is NJ-PA, UPDE is NY-PA, APPA is ME TO GA 4/).",
+      "url": "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/NPS_Land_Resources_Division_Boundary_and_Tract_Data_Service/FeatureServer/2",
+      "where": "UNIT_CODE IN ('ALPO','APPA','CIBS','DELA','DEWA','EDAL','EISE','FLNI','FONE','FRHI','FRST','GETT','HOFU','INDE','JOFL','STEA','THKO','UPDE','VAFO')",
+      "out_fields": [
+        "UNIT_CODE",
+        "UNIT_NAME",
+        "UNIT_TYPE",
+        "STATE"
+      ],
+      "landing_page": "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/NPS_Land_Resources_Division_Boundary_and_Tract_Data_Service/FeatureServer",
+      "attribution": "Data: National Park Service, Land Resources Division. Converted to WGS84 GeoJSON and clipped to the Pennsylvania bounding box by PennFly.",
+      "license": "US federal government data, public domain."
+    },
+    "nps_tracts": {
+      "phase": 1,
+      "title": "National Park Service land tracts (ownership status)",
+      "agency": "National Park Service, Land Resources Division",
+      "dataset": "NPS Land Resources Division Boundary and Tract Data Service, layer 1 (nps_tracts). Tracts for Pennsylvania units are selected by ALPHA; STATUS and Interest distinguish federal fee land from private, public and less-than-fee parcels.",
+      "url": "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/NPS_Land_Resources_Division_Boundary_and_Tract_Data_Service/FeatureServer/1",
+      "where": "ALPHA IN ('ALPO','APPA','CIBS','DELA','DEWA','EDAL','EISE','FLNI','FONE','FRHI','FRST','GETT','HOFU','INDE','JOFL','STEA','THKO','UPDE','VAFO')",
+      "out_fields": [
+        "ALPHA",
+        "TRACT_ID",
+        "STATUS",
+        "Interest",
+        "STATENAME"
+      ],
+      "landing_page": "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/NPS_Land_Resources_Division_Boundary_and_Tract_Data_Service/FeatureServer",
+      "attribution": "Data: National Park Service, Land Resources Division. Converted to WGS84 GeoJSON and clipped to the Pennsylvania bounding box by PennFly.",
+      "license": "US federal government data, public domain."
+    },
     "faa_class_airspace": {
       "phase": 3,
       "title": "Class B/C/D/E airspace",
