@@ -50,14 +50,15 @@ function hits(index, name, lon, lat) {
   return candidates(index, name, lon, lat).filter(({ f, bbox }) => inBbox(lon, lat, bbox) && pointInGeometry(lon, lat, f.geometry));
 }
 
-/** Restricted parcels the point is outside of but within `bufferM` metres of. */
-function nearRestricted(index, lon, lat, insideRuleIds, bufferM) {
+/** Restricted parcels and local parks the point is just outside of. */
+function nearLand(index, lon, lat, insidePlaces, bufferM) {
   const near = [];
   for (const name of Object.keys(RULE_FOR_LAYER)) {
     for (const { f, bbox } of candidates(index, name, lon, lat, bufferM)) {
       if (!inBbox(lon, lat, bbox, bufferM)) continue;
       const rule = RULE_FOR_LAYER[name](f.properties, index);
-      if (rule.verdict !== VERDICT.RESTRICTED || insideRuleIds.has(rule.place)) continue;
+      if (rule.verdict !== VERDICT.RESTRICTED && rule.id !== 'local.park') continue;
+      if (insidePlaces.has(rule.place)) continue;
       if (pointInGeometry(lon, lat, f.geometry)) continue;
       const d = distanceToBoundaryM(lon, lat, f.geometry);
       if (d <= bufferM) near.push({ place: rule.place, distance_m: Math.round(d), rule_id: rule.id, source: rule.source });
@@ -111,8 +112,21 @@ export function checkPoint(point, index, opts = {}) {
   }
 
   const rules = [];
+  const namedCorpsSites = new Set();
+  const feeProjects = new Set();
   for (const name of Object.keys(RULE_FOR_LAYER)) {
-    for (const { f } of hits(index, name, lon, lat)) rules.push(RULE_FOR_LAYER[name](f.properties, index));
+    for (const { f } of hits(index, name, lon, lat)) {
+      const p = f.properties;
+      if (name === 'usace_sites' && p.FEATURENAME) namedCorpsSites.add(p.ORG_CODE);
+      if (name === 'usace_fee_parcels' && namedCorpsSites.has(p.ORG_CODE)) continue;
+      const rule = RULE_FOR_LAYER[name](p, index);
+      if (name === 'usace_fee_parcels') {
+        const key = JSON.stringify([p.ORG_CODE, rule.place]);
+        if (feeProjects.has(key)) continue;
+        feeProjects.add(key);
+      }
+      rules.push(rule);
+    }
   }
   // Inside an NPS tract, the tract's own ownership rule replaces the unit-wide "may be an inholding" fallback.
   if (rules.some((r) => r.layer === 'nps_tracts')) {
@@ -122,8 +136,8 @@ export function checkPoint(point, index, opts = {}) {
   rules.push(...faa.rules);
   rules.sort((a, b) => VERDICT_RANK[b.verdict] - VERDICT_RANK[a.verdict]);
 
-  const restrictedPlaces = new Set(rules.filter((r) => r.verdict === VERDICT.RESTRICTED).map((r) => r.place));
-  const landNear = nearRestricted(index, lon, lat, restrictedPlaces, bufferM);
+  const insidePlaces = new Set(rules.filter(r => r.verdict === VERDICT.RESTRICTED || r.id === 'local.park').map(r => r.place));
+  const landNear = nearLand(index, lon, lat, insidePlaces, bufferM);
   const near = [...landNear, ...faa.near].sort((a, b) => a.distance_m - b.distance_m);
   const ground = groundAssessment(index.layers, rules, landNear, inPA);
   const summary = summarize(ground, faa.airspace, rules);

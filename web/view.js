@@ -203,7 +203,7 @@ export function geolocationMessage(code) {
     : "Couldn't get your location. Try again, or search for a place.";
 }
 
-const LAND_OVERLAYS = new Set(['forests', 'nps-units', 'game-lands', 'parks', 'wild-natural', 'nps-fee', 'county-lines']);
+const LAND_OVERLAYS = new Set(['forests', 'nps-units', 'game-lands', 'parks', 'wild-natural', 'nps-fee', 'usace', 'local-parks', 'county-lines']);
 
 export function legendGroups(overlays) {
   return [

@@ -1,6 +1,53 @@
 {
   "_comment": "Registry of every upstream layer. ingest/ reads this; the web UI shows the provenance block of each layer. Endpoints confirmed live 2026-12-03.",
   "layers": {
+    "usace_sites": {
+      "phase": 1,
+      "agency": "U.S. Army Corps of Engineers",
+      "license": "U.S. Government work",
+      "fetched_at": "2026-12-04",
+      "attribution": "Data: U.S. Army Corps of Engineers. PennFly clips to the Pennsylvania bounding box and simplifies outlines by about 1 m.",
+      "title": "USACE project sites",
+      "dataset": "Civil Works Land Data, Site (layer 5)",
+      "url": "https://geospatial.sec.usace.army.mil/server/rest/services/REMIS/cwldm/FeatureServer/5",
+      "out_fields": [
+        "FEATURENAME",
+        "FEATUREDESCRIPTION",
+        "ORG_CODE"
+      ]
+    },
+    "usace_fee_parcels": {
+      "phase": 1,
+      "agency": "U.S. Army Corps of Engineers",
+      "license": "U.S. Government work",
+      "fetched_at": "2026-12-04",
+      "attribution": "Data: U.S. Army Corps of Engineers. PennFly clips to the Pennsylvania bounding box and simplifies outlines by about 1 m.",
+      "title": "USACE fee-owned land parcels",
+      "dataset": "Civil Works Land Data, Land Parcel Area (layer 4)",
+      "url": "https://geospatial.sec.usace.army.mil/server/rest/services/REMIS/cwldm/FeatureServer/4",
+      "where": "RPINTEREST = 'F'",
+      "out_fields": [
+        "PROPERTYIDCODE",
+        "FEATURENAME",
+        "ORG_CODE"
+      ]
+    },
+    "local_parks": {
+      "phase": 1,
+      "title": "Local Parks (Bureau of Recreation and Conservation)",
+      "agency": "PA DCNR, Bureau of Recreation and Conservation",
+      "dataset": "Local Parks (layer 1)",
+      "url": "https://www.gis.dcnr.pa.gov/agsprod/rest/services/BRC/LocalParks/MapServer/1",
+      "out_fields": [
+        "PARK_NAME",
+        "PARK_TYPE",
+        "PREMISE_MUNICIPALITY",
+        "URL"
+      ],
+      "fetched_at": "2026-12-04",
+      "license": "DCNR open data; intended for demonstration, education, planning and monitoring; not survey-grade.",
+      "attribution": "Data: Pennsylvania Department of Conservation and Natural Resources. Converted to WGS84 GeoJSON by PennFly. Outlines simplified by about 1 m to keep the web map small."
+    },
     "game_lands": {
       "phase": 1,
       "title": "State Game Lands boundaries",

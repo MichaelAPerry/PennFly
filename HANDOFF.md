@@ -27,8 +27,40 @@
 - Test places (western PA, verify each before encoding): Blue Spruce Park, Yellow Creek SP, Hemlock Lake, Two Lick
   Reservoir, Keystone Lake, Rosston and Templeton boat launches, Cowanshannock Creek access, Armstrong Trail,
   Mahoning Creek Lake + outflow, Crooked Creek Lake + outflow, Raystown Lake, Marsh Run (Indiana Borough).
-- Open: conditions_apply next action says "landowner's permission" on state forest (DCNR is the owner and
-  allows flying): reword in core. Next-step list heading on desktop.
+- Step 3a done (PR, 2026-12-04): Corps land (REMIS cwldm Site + fee parcels; LRP = Don't launch, NAB = ask the
+  project office, others = ask, policy unverified) and DCNR local parks (ask the park owner). Raystown Lake is NOT
+  in the Corps service: get it from PAD-US next. Corps land leased to state parks: Part 327 still applies
+  (327.1(c),(e)), so Beltzville SP = Permission needed. Data is now 5.0 MB gzip (step 5 regional loading).
+  Next in step 3: Raystown via PAD-US, PFBC properties/launches, the six DCNR flying sites, the 13 test places,
+  Philadelphia District policy.
+- USACE (Michael, 2026-12-04: Allegheny locks missing). Verified so far: 36 CFR 327.4(b) "The operation of aircraft on
+  project lands at locations other than those designated by the District Commander is prohibited" (LII, 65 FR 6899);
+  Corps Lakes Gateway (corpslakes.erdc.dren.mil/employees/uas/uas.cfm, read 2026-12-04): "The operation of aircraft,
+  including UAS, at USACE project locations other than those designed by the District Commander is prohibited. This
+  includes the UAS operation for hobby, recreational, and/or commercial purposes." Pittsburgh District (Facebook
+  2021-12-22): can't fly "over our locks, dams or reservoirs unless you adhere to specific policy guidance";
+  approval via geospatial-lrp.usace.army.mil/uas.html (DoD cert chain; Michael sent the page and both forms
+  2026-12-04). Page: "If you would like to operate an Unmanned Aircraft System (UAS; i.e. drone) on any of the USACE
+  properties within the Pittsburgh District, you will need to fill out the following forms" and email them; only two
+  forms: Contractor (ENG 3062) and Third-Party (form date MAR2025). Third-Party form: for "an entity not associated
+  with USACE and not a USACE Contractor ... requesting to operate aircraft on USACE government property for commercial
+  purposes", to Geospatial.LRP@usace.army.mil; needs Part 107, a drone on the DIU Blue UAS list (no DJI), APL 95-1-1
+  compliance, indemnity. No recreational path. So Pittsburgh District Corps property = "Don't launch" for hobbyists;
+  mention the commercial route only as info.
+- USACE Baltimore District (NAB policy letter, CENAB-OPF, 21 Mar 2022, sent by Michael 2026-12-04): 6.a "Operation
+  Project Managers at Jennings Randolph, Raystown, Susquehanna River and Tioga-Hammond and Cowanesque Lakes are
+  delegated the authority to determine the specific locations and/or specific conditions on or above their USACE water
+  resources development project where the public can safely operate UAS" (daytime; night = District Commander).
+  6.b "UAS are prohibited from flying over any USACE projects, except over lands designated by the District Commander,
+  or Operations Project Manager." 6.c "UAS shall not be operated within 500 feet of operational areas" (dams,
+  hydropower plants, admin/maintenance buildings, visitor centers, support facilities) unless approved; also 500 ft
+  of dams/sensitive security locations. 6.f applies to recreational/hobby and commercial. POC Flood Risk Management
+  Branch 410-962-4370. 5.a: HQ counsel agrees UAS are covered by 36 CFR 327.4. So NAB Corps land = permission needed
+  from the project office (named projects) and 500 ft around operational structures = don't launch. Check whether
+  Raystown etc. publish designated areas. Philadelphia District (Blue Marsh, Beltzville, F.E. Walter, Prompton,
+  Jadwin) still unresearched. Not an FAA
+  zone: locks are absent from the FAA NSUFR layer. Wording: Corps rule on project land/water, get Corps approval;
+  never call it an FAA ban. Step 3 first item: locks/dams + Corps lakes footprints (find a geometry source).
 - Open: stadium TFR wording not confirmed against faa.gov (page loads by script).
 
 ## Decisions
