@@ -21,7 +21,10 @@ I wrote the spec and made the calls; Claude Code did most of the build.
 | 1 | Ingest game lands, parks, forests, NPS units and tracts, counties; point-query core with tests | **Done** |
 | 2 | Web map, click-to-check, disclaimers, sources in the UI | **Done** |
 | 3 | FAA airspace, UAS Facility Map ceilings, national-security restrictions, LAANC links | **Done** |
-| 4 | Nearest legal alternative, address search, MCP tool, refresh on the AIRAC cycle | Later |
+| 4 | Nearest alternatives with distances, directions and launch-site caveats | **Done** |
+| 4 | Address search and shareable point links | **Done** |
+| 4 | MCP server for point checks and nearby alternatives | **Done** |
+| 4 | Weekly data rebuilds | **Done** |
 
 ## What the verdicts mean
 
@@ -55,6 +58,7 @@ data/dist/          built layers + manifest.json (git-ignored; made by the inges
 ingest/             Python: fetch -> EPSG:4326 -> repair/validate -> data/dist
 core/               JavaScript, no dependencies: checkPoint(point, index) -> verdict, rules, sources, caveats
 web/                Static map with point checks and layer toggles
+mcp/                Local stdio server for MCP clients
 ```
 
 The core is plain JavaScript so the same code runs in the browser (offline, from static files) and in Node.
@@ -85,7 +89,24 @@ Open [the local map](http://localhost:8765). Once the map reports that point che
 offline, the boundaries and launch checks are saved in the browser. OpenFreeMap needs a connection.
 GitHub Pages deploys the static build after the ingest and tests pass.
 
+### Address search
+
+Search by OpenStreetMap Nominatim. Your search text is sent to OpenStreetMap when you submit
+the form. Coordinates, map taps and the location button run the check locally. Copy the page
+URL to share the checked point.
+
+## MCP
+
+The local MCP server gives clients the same point checks and nearby alternatives as the map.
+After building the data, follow the [MCP setup instructions](mcp/README.md) for Claude Code
+and other clients.
+
 ## Where the data came from, and when
+
+GitHub Pages rebuilds the data every Monday at 06:17 UTC and on every change pushed to
+`main`. FAA layers can change between AIRAC cycles. The UAS Facility Maps and national
+security zones both had mid-cycle edits in December 2026. PennFly uses the live FAA link
+for TFRs, which are never stored. [Current TFRs](https://tfr.faa.gov/)
 
 Endpoints confirmed live on 2026-12-03. `data/dist/manifest.json` records the fetch time, feature count, SHA-256
 and upstream edit date of each build, and the UI will show them.

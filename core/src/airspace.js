@@ -1,3 +1,4 @@
+import { candidates } from './grid.js';
 import { distanceToBoundaryM, inBbox, pointDistanceM, pointInGeometry } from './geo.js';
 import { SOURCES, VERDICT } from './rules.js';
 
@@ -91,9 +92,9 @@ export function checkAirspace(index, lon, lat, { inPA, bufferM, now }) {
   if (!inPA) return { airspace, rules, near };
 
   const contains = ({ f, bbox }) => inBbox(lon, lat, bbox) && pointInGeometry(lon, lat, f.geometry);
-  const surface = (layers.faa_class_airspace || []).filter(({ f, bbox }) =>
+  const surface = candidates(index, 'faa_class_airspace', lon, lat).filter(({ f, bbox }) =>
     surfaceFloor(f.properties, 0) && CLASSES.includes(f.properties.CLASS) && contains({ f, bbox }));
-  const cell = (layers.faa_uasfm || []).find(contains)?.f.properties;
+  const cell = candidates(index, 'faa_uasfm', lon, lat).find(contains)?.f.properties;
   const surfaceClass = CLASSES.find(c => surface.some(({ f }) => f.properties.CLASS === c));
   airspace.controlled = Boolean(surfaceClass || cell) || (checked ? false : null);
   airspace.class_at_surface = surfaceClass ?? (CLASSES.includes(cell?.AIRSPACE_1) ? cell.AIRSPACE_1 : null);
@@ -123,13 +124,13 @@ export function checkAirspace(index, lon, lat, { inPA, bufferM, now }) {
   }
 
   for (const layer of ['faa_nsufr', 'faa_nsufr_part_time']) {
-    for (const entry of layers[layer] || []) {
+    for (const entry of candidates(index, layer, lon, lat, bufferM)) {
       if (inBbox(lon, lat, entry.bbox, bufferM)) {
         applyRestriction(entry, securityRule(entry.f.properties, layer, layer === 'faa_nsufr_part_time', now));
       }
     }
   }
-  for (const entry of layers.faa_sua || []) {
+  for (const entry of candidates(index, 'faa_sua', lon, lat, bufferM)) {
     const p = entry.f.properties;
     if (p.TYPE_CODE === 'R' && surfaceFloor(p, 400)) {
       if (!inBbox(lon, lat, entry.bbox, bufferM)) continue;

@@ -1,5 +1,6 @@
 // checkPoint: the pure point -> verdict function. No I/O; callers pass in the loaded layers.
 
+import { buildGrid, candidates } from './grid.js';
 import { checkAirspace, controlledHeadline } from './airspace.js';
 import { bboxOf, distanceToBoundaryM, inBbox, pointInGeometry } from './geo.js';
 import {
@@ -17,10 +18,15 @@ const PA_BBOX = [-80.52, 39.72, -74.69, 42.27];
  * @param {object} [manifest]  data/dist/manifest.json, for provenance and dates
  */
 export function buildIndex(layers, manifest = null) {
-  const index = { layers: {}, manifest };
+  const index = { layers: {}, grids: {}, manifest };
   for (const [name, fc] of Object.entries(layers)) {
     if (!fc) continue;
     index.layers[name] = fc.features.map((f) => ({ f, bbox: f.bbox || bboxOf(f.geometry) }));
+    const buffered = Object.hasOwn(RULE_FOR_LAYER, name) ||
+      ['faa_nsufr', 'faa_nsufr_part_time', 'faa_sua'].includes(name);
+    if (name !== 'faa_stadiums') {
+      index.grids[name] = buildGrid(index.layers[name], buffered ? BOUNDARY_BUFFER_M : 0);
+    }
   }
 
   // NPS needs one pre-pass: boundary verdicts depend on whether the unit has any tracts,
@@ -40,14 +46,14 @@ export function buildIndex(layers, manifest = null) {
 }
 
 function hits(index, name, lon, lat) {
-  return (index.layers[name] || []).filter(({ f, bbox }) => inBbox(lon, lat, bbox) && pointInGeometry(lon, lat, f.geometry));
+  return candidates(index, name, lon, lat).filter(({ f, bbox }) => inBbox(lon, lat, bbox) && pointInGeometry(lon, lat, f.geometry));
 }
 
 /** Restricted parcels the point is outside of but within `bufferM` metres of. */
 function nearRestricted(index, lon, lat, insideRuleIds, bufferM) {
   const near = [];
   for (const name of Object.keys(RULE_FOR_LAYER)) {
-    for (const { f, bbox } of index.layers[name] || []) {
+    for (const { f, bbox } of candidates(index, name, lon, lat, bufferM)) {
       if (!inBbox(lon, lat, bbox, bufferM)) continue;
       const rule = RULE_FOR_LAYER[name](f.properties, index);
       if (rule.verdict !== VERDICT.RESTRICTED || insideRuleIds.has(rule.place)) continue;

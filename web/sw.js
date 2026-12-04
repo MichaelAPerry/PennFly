@@ -25,6 +25,7 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
+  if (url.origin !== new URL(SCOPE).origin) return;
   url.search = '';
   const key = url.href === SCOPE ? INDEX : url.href;
   if (!ASSETS.has(key)) return;

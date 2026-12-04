@@ -258,3 +258,6 @@ export const NOT_CHECKED = [
   'Other federal land (for example military installations and lands managed by other federal agencies), county and municipal parks, and local ordinances.',
   'Private property: you need the landowner\'s permission to launch.',
 ];
+
+export const ALTERNATIVE_SITE_CAUTION = "It may be private property, water, a road or otherwise unsuitable: you still need the landowner's permission and a safe launch site.";
+export const ALTERNATIVE_CAVEAT = `PennFly found no land or airspace restriction at this spot. ${ALTERNATIVE_SITE_CAUTION}`;

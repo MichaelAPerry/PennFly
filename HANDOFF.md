@@ -13,7 +13,8 @@
   map) merged; live at https://michaelaperry.github.io/PennFly/ (Pages via GitHub Actions). Phase 3 airspace: PR
   from feat/airspace. Claude merges PennFly PRs after review (Michael, 2026-12-03), then syncs Forgejo main.
   Municipal/local-park layers: decided against (53 Pa.C.S. § 305 preempts local drone rules; see DEVLOG
-  2026-12-03). Next: Phase 4 (nearest legal alternative, address search, MCP tool, scheduled AIRAC refresh), PMTiles to cut
+  2026-12-03). Phase 4 (nearest alternative, address search, share links, MCP server in mcp/, weekly rebuild): PR from
+  feat/phase4. Next: PMTiles to cut
   the 15 MB first load, and confirming the stadium TFR wording against the FAA page. Repo is in approved-repos (Claude added it, Michael's OK).
 - Forgejo token for `agent` is in nas.env (FORGEJO_TOKEN, 2026-12-03): agents can create obsidian-order repos via the API.
 

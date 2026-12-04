@@ -34,7 +34,7 @@ summary { cursor: pointer; font-weight: 650; }
 #basemap { top: .65rem; right: 3.5rem; padding: .15rem .4rem; font-size: .75rem; }
 .coordinate-row { display: flex; gap: .4rem; margin: .2rem 0 .4rem; }
 input, button { font: inherit; }
-#point { min-width: 0; flex: 1; padding: .4rem; border: 1px solid #66766d; border-radius: .3rem; }
+#point, #address { min-width: 0; flex: 1; padding: .4rem; border: 1px solid #66766d; border-radius: .3rem; }
 button { border: 0; border-radius: .3rem; padding: .4rem .65rem; background: #174a3a; color: white; cursor: pointer; }
 :focus-visible { outline: 3px solid #2672ba; outline-offset: 2px; }
 a { color: #145745; }
@@ -64,3 +64,9 @@ footer :focus-visible { outline-color: #b9dcff; }
   #desktop-data-date { margin-left: .4rem; font-size: .85rem; }
   footer details { display: none; }
 }
+
+#address-privacy, #address-status { font-size: .86rem; }
+#address-status:empty { display: none; }
+#address-results { padding-left: 1.3rem; }
+#address-results li { margin-block: .3rem; }
+.find-alternative { margin: .2rem 0 .4rem; }
