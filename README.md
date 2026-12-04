@@ -19,7 +19,7 @@ I wrote the spec and made the calls; Claude Code did most of the build.
 
 | Phase | What | State |
 |---|---|---|
-| 1 | Ingest game lands, parks, forests, counties; point-query core with tests | **Done** |
+| 1 | Ingest game lands, parks, forests, NPS units and tracts, counties; point-query core with tests | **Done** |
 | 2 | Web map, click-to-check, disclaimers, sources in the UI | Next |
 | 3 | FAA airspace, UAS Facility Map ceilings, national-security restrictions, LAANC links | Endpoints confirmed, not built |
 | 4 | Nearest legal alternative, address search, MCP tool, refresh on the AIRAC cycle | Later |
@@ -35,7 +35,10 @@ Phase 1 does **not** check airspace. Every answer says so.
 | Beltzville, Benjamin Rush, Hillman, Lackawanna, Prompton or Tuscarora State Park | **Check carefully** | Only that park's designated flying site is open, so call the park office. (PennFly does not map the flying sites yet.) |
 | A state forest Wild Area or Natural Area | **Restricted** | DCNR's UAS policy: drones "cannot take off from, land in, or be operated from designated Natural and Wild Areas." |
 | Other state forest land | **Check carefully** | DCNR's guidelines allow recreational flying, ask you to check with the district office, and require a Commercial Activities Agreement for commercial flights. |
-| None of the above | **Launch OK** (land only) | No state-land rule applies. You still need the landowner's permission, local rules, and an airspace check. |
+| Inside a National Park Service unit on NPS-owned (federal fee) land, or in a unit with no published tract data | **Restricted** | NPS Policy Memorandum 14-05, under 36 CFR 1.5: the National Park Service prohibits launching, landing or operating unmanned aircraft on lands and waters it administers unless the superintendent approves in writing. |
+| Inside a National Park Service unit on state- or city-owned land | **Check carefully** | Some of these parcels are NPS-administered (Independence Hall is city-owned), where the ban applies. Don't launch unless the park says the parcel isn't NPS-administered. |
+| Inside a National Park Service unit on private or less-than-fee land | **Check carefully** | NPS bans drones on land and water it administers; private land needs the owner's permission. Contact the park. |
+| None of the above | **Launch OK** (land only) | No state or NPS land rule applies. You still need the landowner's permission, local rules, and an airspace check. |
 | Within 50 m of a restricted boundary | **Check carefully** at least | The boundary data is approximate, so PennFly won't call a spot that close OK. |
 
 A note on state forests: the original brief assumed state forests banned drones by default. DCNR's published
@@ -78,6 +81,7 @@ and upstream edit date of each build, and the UI will show them.
 | State Parks | PA DCNR, Bureau of State Parks | [DCNR Parks/State_Parks MapServer layer 9](https://newdata-dcnr.opendata.arcgis.com/datasets/DCNR::pennsylvania-state-park-boundaries) (125 parcels; also PASDA 114) | not published |
 | State Forests, Wild and Natural Areas | PA DCNR, Bureau of Forestry | DCNR BOF/State_Forests MapServer layer 4 (660 Bureau of Forestry parcels, 27 Wild Areas, 82 Natural Areas) | 2026-11-17 |
 | Counties | PennDOT | PennDOT Open Data county boundary (67) | not published |
+| National Park Service units and tracts | National Park Service, Land Resources Division | [NPS Land Resources Division Boundary and Tract Data Service](https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/NPS_Land_Resources_Division_Boundary_and_Tract_Data_Service/FeatureServer) (19 units, 1,808 tracts; Delaware Water Gap and Middle Delaware publish no tracts) | 2026-10-16 |
 
 Notes on the sources:
 - PGC's own MapServer (`pgcmaps.pa.gov/.../NEW_PUBLIC/MapServer/18`, linked from the older ArcGIS item) returned
@@ -88,11 +92,17 @@ Notes on the sources:
   changes.
 - DCNR's data is for "demonstration, education, planning, and monitoring" and isn't survey-grade, which is one
   reason for the 50 m boundary buffer.
+- NPS boundaries and tracts cross into NJ, NY, DE and MD, and the NPS `STATE` field is not reliably `PA` (DEWA is
+  `NJ-PA`, UPDE is `NY-PA`, APPA is `ME TO GA 4/`). PennFly selects the 19 Pennsylvania units by unit code and clips
+  each geometry to its Pennsylvania bounding box before validation. Federal fee tracts are restricted; other
+  parcels inside a unit that publishes tract data are treated as possible inholdings; a unit with no tract data is
+  treated as NPS land across its whole boundary.
 
 Rules, checked 2026-12-03:
 - PGC: [58 Pa. Code § 135.41](https://www.pacodeandbulletin.gov/Display/pacode?file=/secure/pacode/data/058/chapter135/s135.41.html)
 - DCNR state parks: [Unmanned Aerial Systems (UAS) and Drones Use](https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/rules-and-regulations/unmanned-aerial-systems-and-drones)
 - DCNR state forests: [Operations of UAS on State Forest lands (PDF)](https://elibrary.dcnr.pa.gov/GetDocument?docId=3411385&DocName=Drone%20Policy.pdf)
+- NPS: [Unmanned Aircraft in the National Parks](https://www.nps.gov/articles/unmanned-aircraft-in-the-national-parks.htm) (Policy Memorandum 14-05, 36 CFR 1.5)
 
 Phase 3 FAA endpoints (FAA AIS ArcGIS, public domain, 56-day AIRAC refresh) are already in `data/sources.json`:
 Class_Airspace, FAA_UAS_FacilityMap_Data, and National Security UAS Flight Restrictions (`DoD_Mar_13`, with PA
@@ -101,9 +111,8 @@ entries such as Letterkenny Army Depot, Carlisle Barracks, USP Allenwood and the
 ## What PennFly doesn't check (yet)
 
 - Airspace, TFRs and national-security UAS restrictions (Phase 3). Check B4UFLY.
-- Federal land. National Park Service units such as Delaware Water Gap, Gettysburg and Valley Forge generally
-  close their land to drone launches. That's a good next layer.
-- County and municipal parks and local ordinances.
+- Other federal land (for example military installations and lands managed by other federal agencies), county and
+  municipal parks, and local ordinances.
 - Where exactly the six state-park flying sites are. DCNR doesn't publish their geometry, so those parks say
   "check carefully" across the whole park.
 - Private land: you need the owner's permission.

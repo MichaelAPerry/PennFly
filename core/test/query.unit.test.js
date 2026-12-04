@@ -91,3 +91,84 @@ test('outside every county is reported as outside Pennsylvania', () => {
 test('bad input throws', () => {
   assert.throws(() => checkPoint({ lat: NaN, lon: -77 }, index), TypeError);
 });
+
+// NPS: a federal fee tract is restricted, other parcels are possible inholdings, and units with no tract data are
+// treated as NPS land for the whole boundary.
+const npsIndex = buildIndex({
+  counties: fc(feat({ COUNTY_NAME: 'TESTCO' }, sq(-78.2, 40.4, 1))),
+  nps_boundaries: fc(
+    feat({ UNIT_CODE: 'GETT', UNIT_NAME: 'Gettysburg National Military Park' }, sq(-78.0, 40.6, 0.1)),
+    feat({ UNIT_CODE: 'VAFO', UNIT_NAME: 'Valley Forge National Historical Park' }, sq(-77.8, 40.6, 0.1)),
+    feat({ UNIT_CODE: 'DEWA', UNIT_NAME: 'Delaware Water Gap National Recreation Area' }, sq(-77.6, 40.6, 0.1)),
+    feat({ UNIT_CODE: 'UPDE', UNIT_NAME: 'Upper Delaware Scenic and Recreational River' }, sq(-77.4, 40.6, 0.1)),
+  ),
+  nps_tracts: fc(
+    feat({ ALPHA: 'GETT', STATUS: 'Federal', Interest: 'Federal Land (Fee)' }, sq(-77.99, 40.61, 0.02)),
+    feat({ ALPHA: 'VAFO', STATUS: 'Private', Interest: 'Private' }, sq(-77.79, 40.61, 0.02)),
+    feat({ ALPHA: 'VAFO', STATUS: 'Federal', Interest: 'Federal Land (Fee)' }, sq(-77.79, 40.63, 0.02)),
+    feat({ ALPHA: 'UPDE', STATUS: 'Private', Interest: 'Private' }, sq(-77.39, 40.61, 0.02)),
+    feat({ ALPHA: 'GETT', STATUS: 'Public', Interest: 'Public' }, sq(-77.95, 40.65, 0.02)),
+  ),
+});
+
+const npsAt = (lat, lon) => checkPoint({ lat, lon }, npsIndex);
+
+test('NPS federal fee tract is restricted and cites Policy Memorandum 14-05', () => {
+  const r = npsAt(40.62, -77.98);
+  assert.equal(r.verdict, 'restricted');
+  assert.equal(r.rules[0].id, 'nps.federal_land');
+  assert.equal(r.rules[0].place, 'Gettysburg National Military Park');
+  assert.match(r.rules[0].source.title, /14-05/);
+});
+
+test('NPS private tract inside a unit that has tracts is an inholding, not restricted', () => {
+  const r = npsAt(40.62, -77.78);
+  assert.equal(r.verdict, 'check');
+  assert.equal(r.rules[0].id, 'nps.inholding');
+  assert.match(r.rules[0].summary, /may not be NPS-owned/);
+});
+
+test('NPS unit with no tract data is treated as restricted for the whole unit', () => {
+  const r = npsAt(40.62, -77.55);
+  assert.equal(r.verdict, 'restricted');
+  assert.equal(r.rules[0].id, 'nps.federal_land');
+  assert.match(r.rules[0].summary, /does not publish ownership data/);
+});
+
+test('NPS unit with private tract data still checks an UPDE inholding', () => {
+  const r = npsAt(40.62, -77.38);
+  assert.equal(r.verdict, 'check');
+  assert.equal(r.rules[0].id, 'nps.inholding');
+  assert.equal(r.rules[0].place, 'Upper Delaware Scenic and Recreational River');
+});
+
+test('30 m outside a restricted NPS unit is check-carefully via near_boundaries', () => {
+  const r = npsAt(40.59973, -77.55);
+  assert.equal(r.verdict, 'check');
+  assert.equal(r.near_boundaries[0].place, 'Delaware Water Gap National Recreation Area');
+  assert.equal(r.near_boundaries[0].rule_id, 'nps.federal_land');
+  assert.ok(r.near_boundaries[0].distance_m <= 50);
+  assert.equal(checkPoint({ lat: 40.59973, lon: -77.55 }, npsIndex, { bufferM: 10 }).verdict, 'ok');
+});
+
+test('an NPS inholding boundary does not count as restricted near-boundary land', () => {
+  const r = npsAt(40.59973, -77.78);
+  assert.equal(r.verdict, 'ok');
+  assert.equal(r.near_boundaries.length, 0);
+});
+
+test('an inholding near a federal fee tract still gets the restricted near-boundary warning', () => {
+  const r = npsAt(40.6297, -77.78);
+  assert.equal(r.verdict, 'check');
+  assert.equal(r.rules[0].id, 'nps.inholding');
+  assert.equal(r.near_boundaries[0].rule_id, 'nps.federal_land');
+  assert.equal(r.near_boundaries[0].place, 'Valley Forge National Historical Park');
+  assert.ok(r.near_boundaries[0].distance_m <= 50);
+});
+
+test('a state- or city-owned tract inside an NPS unit is check-carefully with its own wording', () => {
+  const r = npsAt(40.66, -77.94);
+  assert.equal(r.verdict, 'check');
+  assert.equal(r.rules[0].id, 'nps.public_tract');
+  assert.match(r.rules[0].summary, /administered by the National Park Service/);
+});

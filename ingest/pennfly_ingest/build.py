@@ -13,8 +13,11 @@ import os
 import sys
 from pathlib import Path
 
+from shapely import clip_by_rect, make_valid
+from shapely.geometry import mapping, shape
+
 from . import arcgis
-from .normalize import check_layer, normalize_feature
+from .normalize import PA_BBOX, check_layer, normalize_feature
 
 REPO = Path(__file__).resolve().parents[2]
 SOURCES = REPO / "data" / "sources.json"
@@ -26,7 +29,27 @@ EXPECTED = {
     "state_parks": (100, 200),
     "state_forests": (300, 1500),
     "counties": (67, 67),
+    "nps_boundaries": (15, 25),
+    # 1808 tracts on the first live fetch (2026-12-03), +/-30%.
+    "nps_tracts": (1265, 2350),
 }
+
+# NPS units and tracts cross into NJ, NY, DE and MD; trim them to Pennsylvania before validation.
+CLIP_TO_PA = {"nps_boundaries", "nps_tracts"}
+
+
+def clip_to_pa(feature: dict) -> dict | None:
+    """Clip one feature's geometry to normalize.PA_BBOX; return None if nothing remains."""
+    geom_json = feature.get("geometry")
+    if not geom_json:
+        return None
+    geom = shape(geom_json)
+    if not geom.is_valid:
+        geom = make_valid(geom)
+    clipped = clip_by_rect(geom, *PA_BBOX)
+    if clipped.is_empty:
+        return None
+    return {**feature, "geometry": mapping(clipped)}
 
 
 def _round(coords, nd=6):
@@ -53,6 +76,11 @@ def build_layer(s, name: str, src: dict) -> dict:
     raw = arcgis.fetch_features(s, src["url"], src.get("where", "1=1"), src["out_fields"])
     out, repaired, dropped = [], 0, 0
     for f in raw:
+        if name in CLIP_TO_PA:
+            f = clip_to_pa(f)
+            if f is None:
+                dropped += 1
+                continue
         clean, notes = normalize_feature(f, src["out_fields"])
         repaired += "repaired" in notes
         if clean is None:

@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildIndex } from './query.js';
 
-export const LAYERS = ['game_lands', 'state_parks', 'state_forests', 'counties'];
+export const LAYERS = ['game_lands', 'state_parks', 'state_forests', 'counties', 'nps_boundaries', 'nps_tracts'];
 
 export function loadIndex(distDir) {
   const read = (f) => JSON.parse(readFileSync(join(distDir, f), 'utf8'));

@@ -6,11 +6,14 @@
 - Next: Phase 2 web map in web/ (MapLibre, static, loads data/dist, click-to-check panel, disclaimer, provenance
   from manifest.json). Decide how data/dist gets to GitHub Pages (CI runs the ingest, or commit a simplified build).
 - Public on GitHub: https://github.com/MichaelAPerry/PennFly (main = Phase 1, 850aec9). Commits use the GitHub
-  noreply email (repo-local git config). Forgejo: push-to-create refused; waiting on Michael to create
-  michael/PennFly, then `git push forgejo main` (remote already added).
-- Michael 2026-12-03: public repo, so DeepSeek and Codex do the lion's share of the work. NPS layer comes BEFORE
-  Phase 3 airspace. DeepSeek brief ready (Claude's scratchpad, brief-nps.md); waiting on Michael to add the repo to
-  approved-repos.
+  noreply email (repo-local git config). Forgejo: goes in the obsidian-order org (Michael, 2026-12-03); remote `forgejo` =
+  git@forgejo:obsidian-order/PennFly.git. `agent` can't create repos (no token, push-to-create off); waiting on
+  Michael to create it or give `agent` create rights + FORGEJO_TOKEN, then `git push forgejo main`.
+  Remote `origin` = GitHub (the DeepSeek box keys approval off `origin`).
+- Michael 2026-12-03: public repo, so DeepSeek and Codex do the lion's share of the work. NPS layer done on branch
+  feat/nps-layer (pushed to both remotes), waiting on Michael to merge. Next: Phase 2 web map (Codex if under its
+  ceiling, else DeepSeek), then Phase 3 airspace. Repo is in approved-repos (Claude added it, Michael's OK).
+- Forgejo token for `agent` (FORGEJO_TOKEN in nas.env) pending from Michael; until then he creates repos in the UI.
 
 ## Decisions
 - Core is dependency-free JS (runs in browser and Node); ingest is Python (shapely/pyproj/requests via uv).
@@ -27,3 +30,5 @@
   Parks" (PM 14-05 "still in force", page updated 2025-05-22). The PM PDF itself 404s; eCFR blocked automated fetch.
 - The DeepSeek box has no network: it writes code + unit tests; Claude runs ingest and known-point checks.
 - Work after main goes on feature branches; Michael merges.
+- NPS public (state/city-owned) tracts = check, with "don't launch unless the park confirms" wording. Phase 3's
+  national-security layer will make Independence Mall restricted.
