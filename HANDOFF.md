@@ -42,7 +42,19 @@
   with USACE and not a USACE Contractor ... requesting to operate aircraft on USACE government property for commercial
   purposes", to Geospatial.LRP@usace.army.mil; needs Part 107, a drone on the DIU Blue UAS list (no DJI), APL 95-1-1
   compliance, indemnity. No recreational path. So Pittsburgh District Corps property = "Don't launch" for hobbyists;
-  mention the commercial route only as info. Not an FAA
+  mention the commercial route only as info.
+- USACE Baltimore District (NAB policy letter, CENAB-OPF, 21 Mar 2022, sent by Michael 2026-12-04): 6.a "Operation
+  Project Managers at Jennings Randolph, Raystown, Susquehanna River and Tioga-Hammond and Cowanesque Lakes are
+  delegated the authority to determine the specific locations and/or specific conditions on or above their USACE water
+  resources development project where the public can safely operate UAS" (daytime; night = District Commander).
+  6.b "UAS are prohibited from flying over any USACE projects, except over lands designated by the District Commander,
+  or Operations Project Manager." 6.c "UAS shall not be operated within 500 feet of operational areas" (dams,
+  hydropower plants, admin/maintenance buildings, visitor centers, support facilities) unless approved; also 500 ft
+  of dams/sensitive security locations. 6.f applies to recreational/hobby and commercial. POC Flood Risk Management
+  Branch 410-962-4370. 5.a: HQ counsel agrees UAS are covered by 36 CFR 327.4. So NAB Corps land = permission needed
+  from the project office (named projects) and 500 ft around operational structures = don't launch. Check whether
+  Raystown etc. publish designated areas. Philadelphia District (Blue Marsh, Beltzville, F.E. Walter, Prompton,
+  Jadwin) still unresearched. Not an FAA
   zone: locks are absent from the FAA NSUFR layer. Wording: Corps rule on project land/water, get Corps approval;
   never call it an FAA ban. Step 3 first item: locks/dams + Corps lakes footprints (find a geometry source).
 - Open: stadium TFR wording not confirmed against faa.gov (page loads by script).
