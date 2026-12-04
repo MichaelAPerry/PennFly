@@ -37,5 +37,6 @@
   (long query URLs: queries now POST), added 1 m outline simplification (dataset 35 MB -> 15 MB), swapped an
   unverified sua.faa.gov source for a verified FAA page, bumped workflow actions to Node 24 majors (setup-uv pinned
   v10.4.2: no floating major tag), raised fetch retries to 6. 13 pytest + 62 core + 10 web pass; browser-checked.
-- Open: a gray rectangle on the phone-size map at zoom 11 in headless Chromium (canvas draws nothing there; DOM is
-  clean). Likely a software-renderer artifact; Michael to check on a real phone.
+- Gray rectangle on the phone-size map in screenshots: a headless Chromium full-viewport screenshot artifact, not
+  a page bug (the canvas pixels are correct and clipped screenshots are clean). Michael confirmed the map works on
+  his phone (2026-12-03). For phone visual checks, use clipped screenshots.
