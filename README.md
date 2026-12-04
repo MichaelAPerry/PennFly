@@ -20,7 +20,7 @@ I wrote the spec and made the calls; Claude Code did most of the build.
 | Phase | What | State |
 |---|---|---|
 | 1 | Ingest game lands, parks, forests, NPS units and tracts, counties; point-query core with tests | **Done** |
-| 2 | Web map, click-to-check, disclaimers, sources in the UI | Next |
+| 2 | Web map, click-to-check, disclaimers, sources in the UI | **Done** |
 | 3 | FAA airspace, UAS Facility Map ceilings, national-security restrictions, LAANC links | Endpoints confirmed, not built |
 | 4 | Nearest legal alternative, address search, MCP tool, refresh on the AIRAC cycle | Later |
 
@@ -69,6 +69,19 @@ node src/cli.js 40.77395 -77.97193                              # SGL 176: restr
 
 The ingest is safe to rerun. It replaces each layer only after it passes validation (geometry repaired or
 rejected, everything inside Pennsylvania, feature counts within expected bounds).
+
+### Web map
+
+Build `data/dist` using the setup steps above. From the repository root, build and serve the site:
+
+```sh
+(cd web && npm install && npm run build)
+python3 -m http.server -d web/dist 8765
+```
+
+Open [the local map](http://localhost:8765). Once the map reports that land checks are available
+offline, the boundaries and launch checks are saved in the browser. OpenFreeMap needs a connection.
+GitHub Pages deploys the static build after the ingest and tests pass.
 
 ## Where the data came from, and when
 
