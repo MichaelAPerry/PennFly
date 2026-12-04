@@ -1,0 +1,10 @@
+{
+  "name": "@pennfly/core",
+  "version": "0.1.0",
+  "description": "Pure point -> drone launch-legality verdict for Pennsylvania state lands",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": { ".": "./src/index.js", "./node": "./src/node.js" },
+  "scripts": { "test": "node --test test/" },
+  "license": "MIT"
+}

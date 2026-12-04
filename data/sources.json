@@ -1,0 +1,107 @@
+{
+  "_comment": "Registry of every upstream layer. ingest/ reads this; the web UI shows the provenance block of each layer. Endpoints confirmed live 2026-12-03.",
+  "layers": {
+    "game_lands": {
+      "phase": 1,
+      "title": "State Game Lands boundaries",
+      "agency": "Pennsylvania Game Commission",
+      "dataset": "State Game Lands Boundaries (PGC-owned ArcGIS Online feature service, item 3e98997148374903b871c9201d954a86)",
+      "url": "https://services1.arcgis.com/k8yxvICm95iIFicb/arcgis/rest/services/State_Game_Lands_Boundaries/FeatureServer/300",
+      "where": "1=1",
+      "out_fields": [
+        "sgl",
+        "sgl_name",
+        "sgl_status",
+        "pgc_region",
+        "gis_area_ac",
+        "last_edited_date"
+      ],
+      "landing_page": "https://pa-geo-data-pennmap.hub.arcgis.com/datasets/PAGame::state-game-lands-boundaries",
+      "fallback": "PASDA dataset 86 (PGC_StateGameland202301, January 2023 vintage): https://www.pasda.psu.edu/uci/DataSummary.aspx?dataset=86",
+      "attribution": "Data: Pennsylvania Game Commission. Converted to WGS84 GeoJSON by PennFly; geometry repaired with shapely make_valid where invalid; no other changes.",
+      "license": "PGC data-use terms: PGC must be cited in any derived product, modifications must be described, provided as-is.",
+      "date_field": "last_edited_date"
+    },
+    "state_parks": {
+      "phase": 1,
+      "title": "State Park boundaries",
+      "agency": "PA DCNR, Bureau of State Parks",
+      "dataset": "Pennsylvania State Park Boundaries (Parks/State_Parks MapServer layer 9, item ae60337534b3426f8422311f6622b6b3; also PASDA dataset 114)",
+      "url": "https://www.gis.dcnr.pa.gov/agsprod/rest/services/Parks/State_Parks/MapServer/9",
+      "where": "1=1",
+      "out_fields": [
+        "PARK_NAME",
+        "TYPE",
+        "GIS_ACRE",
+        "WEBLINK"
+      ],
+      "landing_page": "https://newdata-dcnr.opendata.arcgis.com/datasets/DCNR::pennsylvania-state-park-boundaries",
+      "attribution": "Data: Pennsylvania Department of Conservation and Natural Resources. Converted to WGS84 GeoJSON by PennFly.",
+      "license": "DCNR open data; intended for demonstration, education, planning and monitoring; not survey-grade."
+    },
+    "state_forests": {
+      "phase": 1,
+      "title": "State Forest lands, including Wild and Natural Areas",
+      "agency": "PA DCNR, Bureau of Forestry",
+      "dataset": "State Forests (BOF/State_Forests MapServer layer 4, item f16573ca722c481cb3fbdce0afb15a45). WnaType marks Wild and Natural Areas.",
+      "url": "https://www.gis.dcnr.pa.gov/agsprod/rest/services/BOF/State_Forests/MapServer/4",
+      "where": "LandManager='BOF'",
+      "out_fields": [
+        "SF_Name",
+        "DistrictNumber",
+        "DistrictName",
+        "WnaType",
+        "WnaName",
+        "LandManager",
+        "LastEditedDate"
+      ],
+      "landing_page": "https://newdata-dcnr.opendata.arcgis.com/",
+      "attribution": "Data: Pennsylvania Department of Conservation and Natural Resources. Converted to WGS84 GeoJSON by PennFly; only Bureau of Forestry-managed parcels kept.",
+      "license": "DCNR open data; intended for demonstration, education, planning and monitoring; not survey-grade.",
+      "date_field": "LastEditedDate"
+    },
+    "counties": {
+      "phase": 1,
+      "title": "County boundaries",
+      "agency": "PennDOT",
+      "dataset": "PennDOT Open Data county boundary (opendata/countyboundary MapServer layer 0)",
+      "url": "https://gis.penndot.pa.gov/gis/rest/services/opendata/countyboundary/MapServer/0",
+      "where": "1=1",
+      "out_fields": [
+        "COUNTY_NAME",
+        "FIPS_COUNTY_CODE",
+        "DISTRICT_NO"
+      ],
+      "landing_page": "https://data-pennshare.opendata.arcgis.com/",
+      "attribution": "Data: Pennsylvania Department of Transportation. Converted to WGS84 GeoJSON by PennFly.",
+      "license": "PennDOT open data."
+    },
+    "faa_class_airspace": {
+      "phase": 3,
+      "title": "Class B/C/D/E airspace",
+      "agency": "FAA Aeronautical Information Services",
+      "dataset": "Class_Airspace feature service (FAA ADDS). Refreshes on the 56-day AIRAC cycle.",
+      "url": "https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/Class_Airspace/FeatureServer/0",
+      "attribution": "Data: FAA Aeronautical Information Services.",
+      "license": "US federal government data, public domain."
+    },
+    "faa_uasfm": {
+      "phase": 3,
+      "title": "UAS Facility Maps (LAANC grid ceilings)",
+      "agency": "FAA",
+      "dataset": "FAA_UAS_FacilityMap_Data feature service. Refreshes on the 56-day AIRAC cycle.",
+      "url": "https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/FAA_UAS_FacilityMap_Data/FeatureServer/0",
+      "attribution": "Data: FAA.",
+      "license": "US federal government data, public domain."
+    },
+    "faa_nsufr": {
+      "phase": 3,
+      "title": "National Security UAS Flight Restrictions (14 CFR 99.7)",
+      "agency": "FAA",
+      "dataset": "National_Security_UAS_Flight_Restrictions (service DoD_Mar_13), plus Part_Time_National_Security_UAS_Flight_Restrictions",
+      "url": "https://services6.arcgis.com/ssFJjBXIUyZDrSYZ/arcgis/rest/services/DoD_Mar_13/FeatureServer/0",
+      "attribution": "Data: FAA.",
+      "license": "US federal government data, public domain."
+    }
+  }
+}

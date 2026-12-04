@@ -1,0 +1,113 @@
+# PennFly
+
+**Can I legally launch a drone from this exact spot in Pennsylvania, and if not, why?**
+
+> **Not legal advice. Verify before you fly.** PennFly shows rules the agencies have published, with a link to
+> each one. The boundaries are not survey-grade, rules change, and posted signs and officers on site take
+> precedence. PennFly never grants or simulates airspace authorization; use the FAA's channels for that
+> ([B4UFLY](https://www.faa.gov/uas/getting_started/b4ufly), an approved LAANC provider, or
+> [FAA DroneZone](https://faadronezone-access.faa.gov/)).
+
+Airspace apps are good at airspace. In Pennsylvania the rule that catches most people is about the ground you
+take off from: State Game Lands ban drones outright, most state parks do too, and parts of the state forests are
+closed to them. PennFly checks a point against those land boundaries and gives you one plain answer, the rule
+behind it, and where the rule is written down.
+
+I wrote the spec and made the calls; Claude Code did most of the build.
+
+## Status
+
+| Phase | What | State |
+|---|---|---|
+| 1 | Ingest game lands, parks, forests, counties; point-query core with tests | **Done** |
+| 2 | Web map, click-to-check, disclaimers, sources in the UI | Next |
+| 3 | FAA airspace, UAS Facility Map ceilings, national-security restrictions, LAANC links | Endpoints confirmed, not built |
+| 4 | Nearest legal alternative, address search, MCP tool, refresh on the AIRAC cycle | Later |
+
+Phase 1 does **not** check airspace. Every answer says so.
+
+## What the verdicts mean
+
+| Where you are | Verdict | The rule |
+|---|---|---|
+| State Game Lands | **Restricted** | 58 Pa. Code § 135.41(c)(23): no operating, controlling, retrieving or launching an unmanned aerial vehicle "on or from" game lands without the Director's written permission. |
+| A state park | **Restricted** | DCNR restricts drones at every state park location except designated flying sites in six parks. |
+| Beltzville, Benjamin Rush, Hillman, Lackawanna, Prompton or Tuscarora State Park | **Check carefully** | Only that park's designated flying site is open, so call the park office. (PennFly does not map the flying sites yet.) |
+| A state forest Wild Area or Natural Area | **Restricted** | DCNR's UAS policy: drones "cannot take off from, land in, or be operated from designated Natural and Wild Areas." |
+| Other state forest land | **Check carefully** | DCNR's guidelines allow recreational flying, ask you to check with the district office, and require a Commercial Activities Agreement for commercial flights. |
+| None of the above | **Launch OK** (land only) | No state-land rule applies. You still need the landowner's permission, local rules, and an airspace check. |
+| Within 50 m of a restricted boundary | **Check carefully** at least | The boundary data is approximate, so PennFly won't call a spot that close OK. |
+
+A note on state forests: the original brief assumed state forests banned drones by default. DCNR's published
+policy doesn't. It allows recreational flying on general state forest land and closes Wild and Natural Areas,
+so that's what PennFly does.
+
+## Layout
+
+```
+data/sources.json   every upstream layer: endpoint, agency, license, attribution (read by ingest and the UI)
+data/dist/          built layers + manifest.json (git-ignored; made by the ingest)
+ingest/             Python: fetch -> EPSG:4326 -> repair/validate -> data/dist
+core/               JavaScript, no dependencies: checkPoint(point, index) -> verdict, rules, sources, caveats
+web/                Phase 2
+```
+
+The core is plain JavaScript so the same code runs in the browser (offline, from static files) and in Node.
+
+## Setup
+
+You need [uv](https://docs.astral.sh/uv/) and Node 20 or later.
+
+```sh
+cd ingest && uv sync && uv run python -m pennfly_ingest.build   # about 30 s, writes ~14 MB to data/dist
+cd ../core && npm test                                          # unit tests + known real places
+node src/cli.js 40.77395 -77.97193                              # SGL 176: restricted
+```
+
+The ingest is safe to rerun. It replaces each layer only after it passes validation (geometry repaired or
+rejected, everything inside Pennsylvania, feature counts within expected bounds).
+
+## Where the data came from, and when
+
+Endpoints confirmed live on 2026-12-03. `data/dist/manifest.json` records the fetch time, feature count, SHA-256
+and upstream edit date of each build, and the UI will show them.
+
+| Layer | Agency | Source | Upstream edit (2026-12-03 build) |
+|---|---|---|---|
+| State Game Lands | Pennsylvania Game Commission | [PGC ArcGIS Online feature service](https://pa-geo-data-pennmap.hub.arcgis.com/datasets/PAGame::state-game-lands-boundaries) (320 parcels) | 2026-11-13 |
+| State Parks | PA DCNR, Bureau of State Parks | [DCNR Parks/State_Parks MapServer layer 9](https://newdata-dcnr.opendata.arcgis.com/datasets/DCNR::pennsylvania-state-park-boundaries) (125 parcels; also PASDA 114) | not published |
+| State Forests, Wild and Natural Areas | PA DCNR, Bureau of Forestry | DCNR BOF/State_Forests MapServer layer 4 (660 Bureau of Forestry parcels, 27 Wild Areas, 82 Natural Areas) | 2026-11-17 |
+| Counties | PennDOT | PennDOT Open Data county boundary (67) | not published |
+
+Notes on the sources:
+- PGC's own MapServer (`pgcmaps.pa.gov/.../NEW_PUBLIC/MapServer/18`, linked from the older ArcGIS item) returned
+  zero features when I tested it, and PASDA dataset 86 is the January 2023 vintage. The PGC-owned ArcGIS Online
+  layer is the current one, edited November 2026.
+- PGC's terms require citing the Game Commission and describing changes. PennFly reprojects to WGS84, repairs
+  invalid rings with shapely `make_valid` (97 of 320 parcels needed it) and drops unused fields. Nothing else
+  changes.
+- DCNR's data is for "demonstration, education, planning, and monitoring" and isn't survey-grade, which is one
+  reason for the 50 m boundary buffer.
+
+Rules, checked 2026-12-03:
+- PGC: [58 Pa. Code § 135.41](https://www.pacodeandbulletin.gov/Display/pacode?file=/secure/pacode/data/058/chapter135/s135.41.html)
+- DCNR state parks: [Unmanned Aerial Systems (UAS) and Drones Use](https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/rules-and-regulations/unmanned-aerial-systems-and-drones)
+- DCNR state forests: [Operations of UAS on State Forest lands (PDF)](https://elibrary.dcnr.pa.gov/GetDocument?docId=3411385&DocName=Drone%20Policy.pdf)
+
+Phase 3 FAA endpoints (FAA AIS ArcGIS, public domain, 56-day AIRAC refresh) are already in `data/sources.json`:
+Class_Airspace, FAA_UAS_FacilityMap_Data, and National Security UAS Flight Restrictions (`DoD_Mar_13`, with PA
+entries such as Letterkenny Army Depot, Carlisle Barracks, USP Allenwood and the Philadelphia Navy Yard).
+
+## What PennFly doesn't check (yet)
+
+- Airspace, TFRs and national-security UAS restrictions (Phase 3). Check B4UFLY.
+- Federal land. National Park Service units such as Delaware Water Gap, Gettysburg and Valley Forge generally
+  close their land to drone launches. That's a good next layer.
+- County and municipal parks and local ordinances.
+- Where exactly the six state-park flying sites are. DCNR doesn't publish their geometry, so those parks say
+  "check carefully" across the whole park.
+- Private land: you need the owner's permission.
+
+## License
+
+Code: MIT. Data belongs to the agencies listed above and keeps their terms and credit.
