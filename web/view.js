@@ -34,7 +34,7 @@ export function verdictView(result) {
       citation: rule.source ? sourceLabel(rule.source) : null,
     })),
     boundaries: result.near_boundaries.map(({ distance_m, place }) => `${distance_m} m from ${place}`),
-    airspace: { label: 'Airspace not checked yet', url: result.airspace.b4ufly },
+    airspace: airspaceView(result.airspace),
     notChecked: result.not_checked,
   };
 }
@@ -46,7 +46,79 @@ export function provenanceView(manifest) {
     dataset: layer.dataset,
     edited: dateOnly(layer.upstream_last_edit),
     fetched: dateOnly(layer.fetched_at),
-    url: layer.landing_page,
+    url: layer.landing_page ?? layer.url,
+    ...airacFields(layer),
     attribution: layer.attribution,
   }));
+}
+
+function airacFields(layer) {
+  return layer.airac_effective ? {
+    airac: `AIRAC effective ${layer.airac_effective} · Next ${layer.airac_next}`,
+    ...(layer.map_eff_max ? { mapEffective: `Latest facility map effective date ${layer.map_eff_max}` } : {}),
+  } : {};
+}
+
+export function airspaceView(airspace) {
+  const { class_at_surface: category, controlled, facility, laanc, note, airac, links, checked } = airspace;
+  const lines = [];
+  if (!checked) lines.push('FAA coverage is incomplete or unavailable for this point.');
+  if (facility?.names.length || facility?.icao.length) {
+    lines.push([facility.names.join(', '), facility.icao.join(', ')].filter(Boolean).join(' · '));
+  }
+  if (laanc?.ceiling_ft != null) lines.push(`UAS Facility Map ceiling: ${laanc.ceiling_ft} ft AGL`);
+  if (laanc?.map_effective) lines.push(`Facility map effective ${laanc.map_effective}`);
+  for (const airport of laanc?.airports || []) {
+    const name = [airport.name, airport.icao || airport.faaid].filter(Boolean).join(' · ');
+    lines.push(`${name} · LAANC ${airport.laanc ? 'available' : 'unavailable'}`);
+  }
+  if (airac?.effective) lines.push(`AIRAC effective ${airac.effective} · Next ${airac.next}`);
+  if (note) lines.push(note);
+  for (const area of airspace.overhead || []) {
+    lines.push(`Special use airspace: ${area.NAME} (${area.TYPE_CODE})`);
+  }
+  return {
+    label: category ? `Class ${category} at the surface` : controlled ? 'Controlled airspace' : 'Airspace unavailable',
+    lines,
+    links: links ? [
+      ['Get LAANC authorization (FAA-approved providers)', links.laanc_providers],
+      ['FAA DroneZone', links.dronezone],
+      ['B4UFLY', links.b4ufly],
+      ['Current TFRs', links.tfr],
+    ] : [],
+  };
+}
+
+export const CEILING_BANDS = [
+  { max: 0, label: '0 ft', color: '#761328' },
+  { max: 100, label: '1–100 ft', color: '#dd741b' },
+  { max: 399, label: '101–399 ft', color: '#e4c52e' },
+  { max: 400, label: '400 ft', color: '#a6d884' },
+];
+
+export function ceilingBandFilter(index) {
+  const ceiling = ['get', 'CEILING'];
+  const min = index ? CEILING_BANDS[index - 1].max + 1 : 0;
+  return ['all', ['>=', ceiling, min], ['<=', ceiling, CEILING_BANDS[index].max]];
+}
+
+export function stadiumCircles(collection, radiusM) {
+  const radians = Math.PI / 180;
+  const distance = radiusM / 6_371_008.8;
+  return {
+    type: 'FeatureCollection',
+    features: collection.features.map(({ geometry, properties }) => {
+      const [lon, lat] = geometry.coordinates.map(degrees => degrees * radians);
+      const ring = Array.from({ length: 64 }, (_, index) => {
+        const bearing = -index * 2 * Math.PI / 64;
+        const y = Math.asin(Math.sin(lat) * Math.cos(distance) +
+          Math.cos(lat) * Math.sin(distance) * Math.cos(bearing));
+        const x = lon + Math.atan2(Math.sin(bearing) * Math.sin(distance) * Math.cos(lat),
+          Math.cos(distance) - Math.sin(lat) * Math.sin(y));
+        return [x / radians, y / radians];
+      });
+      ring.push(ring[0]);
+      return { type: 'Feature', properties, geometry: { type: 'Polygon', coordinates: [ring] } };
+    }),
+  };
 }

@@ -26,3 +26,16 @@
   app.js. Also made core's test script a glob (`node --test test/` fails on Node 22/24). 6 web + 42 core + 6 pytest pass.
 - Known cost: the site loads ~17 MB of GeoJSON on first visit. Next optimization: simplified display tiles
   (PMTiles) with full-precision data only for the point check.
+
+## 2026-12-03 Phase 3 FAA airspace (branch feat/airspace)
+- Route: Codex (scratch copy with real FAA samples, ~64k tokens). Built FAA ingest (6 layers, PA bbox filter,
+  clipping, point layer for stadiums, AIRAC stamp), core/src/airspace.js (NSUFR, part-time NSUFR, restricted SUA,
+  controlled airspace + UASFM/LAANC, stadium 3 NM), web airspace box and FAA layers. 12 + 52 + 10 tests.
+- Claude review: reverted Codex's change that hid FAA layers from the known-point tests; known points now match a
+  place's rule anywhere in the list and also check airspace class and LAANC ceiling; added 10 real airspace points
+  (PHL, MDT, UNV, Beaver Stadium, Letterkenny, Allenwood, R-5802B, PNC Park, Independence Mall). Fixed ingest 404
+  (long query URLs: queries now POST), added 1 m outline simplification (dataset 35 MB -> 15 MB), swapped an
+  unverified sua.faa.gov source for a verified FAA page, bumped workflow actions to Node 24 majors (setup-uv pinned
+  v10.4.2: no floating major tag), raised fetch retries to 6. 13 pytest + 62 core + 10 web pass; browser-checked.
+- Open: a gray rectangle on the phone-size map at zoom 11 in headless Chromium (canvas draws nothing there; DOM is
+  clean). Likely a software-renderer artifact; Michael to check on a real phone.

@@ -1,5 +1,6 @@
 // checkPoint: the pure point -> verdict function. No I/O; callers pass in the loaded layers.
 
+import { checkAirspace, controlledHeadline } from './airspace.js';
 import { bboxOf, distanceToBoundaryM, inBbox, pointInGeometry } from './geo.js';
 import {
   DISCLAIMER, NOT_CHECKED, NO_STATE_RULE, RULE_FOR_LAYER, VERDICT, VERDICT_LABEL, VERDICT_RANK,
@@ -12,7 +13,7 @@ const PA_BBOX = [-80.52, 39.72, -74.69, 42.27];
 
 /**
  * Prepare loaded GeoJSON for queries.
- * @param {Record<string, GeoJSON.FeatureCollection>} layers  keys: game_lands, state_parks, state_forests, counties, nps_boundaries, nps_tracts
+ * @param {Record<string, GeoJSON.FeatureCollection>} layers  land and FAA layers
  * @param {object} [manifest]  data/dist/manifest.json, for provenance and dates
  */
 export function buildIndex(layers, manifest = null) {
@@ -70,7 +71,7 @@ function dataDates(manifest) {
 /**
  * @param {{lat:number, lon:number}} point  WGS84
  * @param {ReturnType<typeof buildIndex>} index
- * @param {{bufferM?: number}} [opts]
+ * @param {{bufferM?: number, now?: number}} [opts]
  */
 export function checkPoint(point, index, opts = {}) {
   const { lat, lon } = point;
@@ -80,10 +81,11 @@ export function checkPoint(point, index, opts = {}) {
   const county = hits(index, 'counties', lon, lat)[0]?.f.properties.COUNTY_NAME ?? null;
   const inPA = county !== null || (index.layers.counties ? false : inBbox(lon, lat, PA_BBOX));
 
+  const faa = checkAirspace(index, lon, lat, { inPA, bufferM, now: opts.now ?? Date.now() });
   const base = {
     point: { lat, lon },
     county,
-    airspace: { checked: false, note: 'Airspace is not checked yet. Use B4UFLY or a LAANC provider.', b4ufly: 'https://www.faa.gov/uas/getting_started/b4ufly' },
+    airspace: faa.airspace,
     not_checked: NOT_CHECKED,
     disclaimer: DISCLAIMER,
     data: dataDates(index.manifest),
@@ -92,7 +94,7 @@ export function checkPoint(point, index, opts = {}) {
   if (!inPA) {
     return {
       ...base, verdict: VERDICT.CHECK, label: 'Outside Pennsylvania',
-      headline: 'This spot is outside Pennsylvania. PennFly only covers Pennsylvania state and NPS lands.',
+      headline: 'This spot is outside Pennsylvania. PennFly covers Pennsylvania.',
       rules: [], near_boundaries: [],
     };
   }
@@ -106,19 +108,23 @@ export function checkPoint(point, index, opts = {}) {
     for (let i = rules.length - 1; i >= 0; i--) if (rules[i].layer === 'nps_boundaries' && rules[i].id === 'nps.inholding') rules.splice(i, 1);
   }
   if (rules.length === 0) rules.push(NO_STATE_RULE);
+  rules.push(...faa.rules);
   rules.sort((a, b) => VERDICT_RANK[b.verdict] - VERDICT_RANK[a.verdict]);
 
   let verdict = rules[0].verdict;
   const restrictedPlaces = new Set(rules.filter((r) => r.verdict === VERDICT.RESTRICTED).map((r) => r.place));
-  const near = nearRestricted(index, lon, lat, restrictedPlaces, bufferM);
+  const near = [...nearRestricted(index, lon, lat, restrictedPlaces, bufferM), ...faa.near]
+    .sort((a, b) => a.distance_m - b.distance_m);
   if (near.length && VERDICT_RANK[verdict] < VERDICT_RANK[VERDICT.CHECK]) verdict = VERDICT.CHECK;
 
   const top = rules[0];
   let headline;
   if (verdict === VERDICT.RESTRICTED) headline = `Don't launch here: ${top.place}.`;
+  else if (top.id === 'faa.controlled') headline = controlledHeadline(top.place, faa.airspace.laanc);
   else if (top.verdict === VERDICT.CHECK) headline = `Check carefully: ${top.place}.`;
   else if (near.length) headline = `Check carefully: ${near[0].distance_m} m from ${near[0].place}. Boundaries are approximate.`;
-  else headline = 'No state or NPS land launch ban here. Check airspace before you fly.';
+  else if (faa.airspace.checked) headline = 'No land ban found, and the airspace here is uncontrolled (Class G). Check TFRs before you fly.';
+  else headline = 'No state or NPS land launch ban here. FAA data is incomplete. Check B4UFLY before you fly.';
 
   return { ...base, verdict, label: VERDICT_LABEL[verdict], headline, rules, near_boundaries: near };
 }

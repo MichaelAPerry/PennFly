@@ -24,7 +24,18 @@ SOURCES = REPO / "data" / "sources.json"
 DIST = REPO / "data" / "dist"
 
 # Sanity bounds on feature counts; a big swing means the upstream changed shape and needs a human look.
+FAA_EXPECTED = {
+    "faa_class_airspace": (150, 350),
+    "faa_uasfm": (9000, 18000),
+    "faa_nsufr": (30, 80),
+    "faa_nsufr_part_time": (0, 50),
+    "faa_sua": (5, 20),
+    "faa_stadiums": (3, 15),
+}
+FAA_QUERY_BBOX = (-80.6, 39.7, -74.6, 42.3)
+
 EXPECTED = {
+    **FAA_EXPECTED,
     "game_lands": (300, 400),
     "state_parks": (100, 200),
     "state_forests": (300, 1500),
@@ -34,8 +45,15 @@ EXPECTED = {
     "nps_tracts": (1265, 2350),
 }
 
-# NPS units and tracts cross into NJ, NY, DE and MD; trim them to Pennsylvania before validation.
-CLIP_TO_PA = {"nps_boundaries", "nps_tracts"}
+# Trim cross-border NPS and FAA polygons before validation.
+CLIP_TO_PA = {"nps_boundaries", "nps_tracts"} | (FAA_EXPECTED.keys() - {"faa_stadiums"})
+
+
+def airac_dates(day: dt.date) -> dict[str, str]:
+    epoch = dt.date(2024, 1, 25)
+    cycle = dt.timedelta(days=28)
+    effective = day - (day - epoch) % cycle
+    return {"airac_effective": effective.isoformat(), "airac_next": (effective + cycle).isoformat()}
 
 
 def clip_to_pa(feature: dict) -> dict | None:
@@ -50,6 +68,21 @@ def clip_to_pa(feature: dict) -> dict | None:
     if clipped.is_empty:
         return None
     return {**feature, "geometry": mapping(clipped)}
+
+
+# Outline simplification tolerance: 1e-5 degrees is about 1 m, far finer than the sources' accuracy and the
+# 50 m boundary buffer, and it cuts the FAA airspace layer from ~11 MB to ~2 MB.
+SIMPLIFY_DEG = 0.00001
+
+
+def simplify_geometry(geometry: dict) -> dict:
+    """Simplify polygon outlines by about 1 m, keeping them valid. Points pass through unchanged."""
+    if geometry["type"] not in ("Polygon", "MultiPolygon"):
+        return geometry
+    g = shape(geometry).simplify(SIMPLIFY_DEG, preserve_topology=True)
+    if not g.is_valid:
+        g = make_valid(g)
+    return mapping(g)
 
 
 def _round(coords, nd=6):
@@ -73,7 +106,10 @@ def _feature_date(value) -> str | None:
 
 def build_layer(s, name: str, src: dict) -> dict:
     info = arcgis.layer_info(s, src["url"])
-    raw = arcgis.fetch_features(s, src["url"], src.get("where", "1=1"), src["out_fields"])
+    raw = arcgis.fetch_features(
+        s, src["url"], src.get("where", "1=1"), src["out_fields"],
+        envelope=FAA_QUERY_BBOX if name in FAA_EXPECTED else None,
+    )
     out, repaired, dropped = [], 0, 0
     for f in raw:
         if name in CLIP_TO_PA:
@@ -81,16 +117,30 @@ def build_layer(s, name: str, src: dict) -> dict:
             if f is None:
                 dropped += 1
                 continue
-        clean, notes = normalize_feature(f, src["out_fields"])
+        clean, notes = normalize_feature(f, src["out_fields"], point=name == "faa_stadiums")
         repaired += "repaired" in notes
         if clean is None:
             dropped += 1
             continue
+        if name == "faa_uasfm":
+            # Unused airport slots are empty strings and nulls in the service.
+            props = clean["properties"]
+            clean["properties"] = {k: v for k, v in props.items() if v is not None and v != ""}
+        clean["geometry"] = simplify_geometry(clean["geometry"])
         clean["geometry"]["coordinates"] = _round(clean["geometry"]["coordinates"])
         clean["bbox"] = _round(clean["bbox"])
         out.append(clean)
     lo, hi = EXPECTED[name]
     check_layer(name, out, lo, hi)
+
+    extra = {}
+    if name == "faa_uasfm":
+        dates = []
+        for feature in out:
+            value = feature["properties"].get("MAP_EFF")
+            if value:
+                dates.append(dt.datetime.strptime(value, "%m/%d/%Y").date().isoformat())
+        extra["map_eff_max"] = max(dates, default=None)
 
     body = json.dumps({"type": "FeatureCollection", "features": out}, separators=(",", ":"))
     DIST.mkdir(parents=True, exist_ok=True)
@@ -103,6 +153,7 @@ def build_layer(s, name: str, src: dict) -> dict:
         dates = [d for f in raw if (d := _feature_date((f.get("properties") or {}).get(src["date_field"])))]
         edit = max(dates) if dates else None
     return {
+        **extra,
         "file": f"{name}.geojson",
         "features": len(out),
         "repaired": repaired,
@@ -128,11 +179,15 @@ def main(argv: list[str] | None = None) -> int:
 
     manifest_path = DIST / "manifest.json"
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {"layers": {}}
+    cycle = airac_dates(dt.datetime.now(dt.UTC).date())
     s = arcgis.session()
     for name in wanted:
         print(f"[{name}] fetching {sources[name]['url']}", file=sys.stderr)
         manifest["layers"][name] = build_layer(s, name, sources[name])
         m = manifest["layers"][name]
+        if name in FAA_EXPECTED:
+            m.update(cycle)
+            manifest.update(cycle)
         print(f"[{name}] {m['features']} features, {m['repaired']} repaired, {m['bytes']/1e6:.1f} MB, upstream edit {m['upstream_last_edit']}", file=sys.stderr)
     manifest["built_at"] = dt.datetime.now(dt.UTC).isoformat(timespec="seconds")
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")

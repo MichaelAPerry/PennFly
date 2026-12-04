@@ -55,3 +55,16 @@ def test_clip_to_pa_drops_outside_geometry_and_trims_edge():
     assert g.bounds[0] >= PA_BBOX[0] and g.bounds[1] >= PA_BBOX[1]
     assert g.bounds[2] <= x1 and g.bounds[3] <= PA_BBOX[3]
     assert out["properties"] == {}
+
+
+def test_simplify_geometry_keeps_shape_within_a_metre_and_passes_points():
+    from shapely.geometry import Point
+    from pennfly_ingest.build import simplify_geometry
+    # A circle with 2,000 vertices, like the FAA's airspace arcs.
+    circle = Point(-77.0, 40.5).buffer(0.05, quad_segs=500)
+    out = shape(simplify_geometry({"type": "Polygon", "coordinates": [list(circle.exterior.coords)]}))
+    assert out.is_valid
+    assert len(out.exterior.coords) < len(circle.exterior.coords) / 3
+    assert out.symmetric_difference(circle).area < circle.area * 0.001
+    pt = {"type": "Point", "coordinates": [-77.0, 40.5]}
+    assert simplify_geometry(pt) == pt

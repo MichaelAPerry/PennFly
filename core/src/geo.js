@@ -61,7 +61,20 @@ export function inBbox(lon, lat, bbox, padM = 0) {
   return lon >= bbox[0] - px && lon <= bbox[2] + px && lat >= bbox[1] - py && lat <= bbox[3] + py;
 }
 
+export const EARTH_RADIUS_M = 6_371_008.8;
+
+export function pointDistanceM(lon, lat, otherLon, otherLat) {
+  const radians = Math.PI / 180;
+  const a = Math.sin((otherLat - lat) * radians / 2) ** 2 +
+    Math.cos(lat * radians) * Math.cos(otherLat * radians) * Math.sin((otherLon - lon) * radians / 2) ** 2;
+  return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(Math.min(1, a)));
+}
+
 export function bboxOf(geometry) {
+  if (geometry.type === 'Point') {
+    const [lon, lat] = geometry.coordinates;
+    return [lon, lat, lon, lat];
+  }
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   const polys = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
   for (const poly of polys) for (const ring of poly) for (const [x, y] of ring) {
