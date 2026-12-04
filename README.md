@@ -101,11 +101,17 @@ Open [the local map](http://localhost:8765). Once the map reports that point che
 offline, the boundaries and launch checks are saved in the browser. OpenFreeMap needs a connection.
 GitHub Pages deploys the static build after the ingest and tests pass.
 
-### Address search
+### Check a spot
 
-Search by OpenStreetMap Nominatim. Your search text is sent to OpenStreetMap when you submit
-the form. Coordinates, map taps and the location button run the check locally. Copy the page
-URL to share the checked point.
+Tap the map, use the location button, or enter a place, address, or latitude and longitude in the
+header search. The map can open while the rules data loads. A point selected during loading is checked
+once the layer requests finish. On a phone, the result opens in the panel. Use its handle button to
+open the full result and see the ground rules, airspace, live-condition checks and sources. The header
+menu has the layer legend, data sources and a separate coordinates form.
+
+Address searches use OpenStreetMap Nominatim and send the search text to OpenStreetMap when you submit
+the form. Coordinates, map taps and the location button run the check locally. Copy the page URL to
+share the checked point.
 
 ## MCP
 

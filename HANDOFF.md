@@ -27,6 +27,8 @@
 - Test places (western PA, verify each before encoding): Blue Spruce Park, Yellow Creek SP, Hemlock Lake, Two Lick
   Reservoir, Keystone Lake, Rosston and Templeton boat launches, Cowanshannock Creek access, Armstrong Trail,
   Mahoning Creek Lake + outflow, Crooked Creek Lake + outflow, Raystown Lake, Marsh Run (Indiana Borough).
+- Open: conditions_apply next action says "landowner's permission" on state forest (DCNR is the owner and
+  allows flying): reword in core. Next-step list heading on desktop.
 - Open: stadium TFR wording not confirmed against faa.gov (page loads by script).
 
 ## Decisions

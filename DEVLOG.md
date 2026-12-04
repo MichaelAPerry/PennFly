@@ -76,3 +76,21 @@
   general state forest beside a Wild Area showed "Allowed with conditions"); near a permanent FAA restriction
   says "Near restricted airspace", not "Time-dependent"; the no-mapped summary line says "That is not
   permission"; added a real no-mapped point (Penns Valley farmland). 13 + 75 + 15 + 1 tests pass; browser-checked.
+
+## 2026-12-04 Redesign step 2 (branch feat/redesign)
+- Route: Codex. Added the PennFly keystone and tagline, moved search into the header, and put the
+  verdict first with a three-state phone sheet and a side panel in short landscape layouts.
+- Map startup and rules downloads run in parallel. Overlays are added together once downloads
+  settle. A selected point gets a marker as soon as the map exists and waits for the verdict until
+  all layer requests have settled. Offline precaching starts after the rules downloads.
+- Kept the disclaimer in view and moved the grouped legend, source metadata and advanced
+  coordinates form into the menu. Added the favicon to the build and service worker precache.
+- Core, web and MCP tests and the static build passed. Chromium could not start in the offline
+  sandbox because the system NSS/NSPR libraries are missing.
+- Claude review + Playwright (5 viewports, ~1.6 Mbps throttle on phones/tablet): map visible in 6.8 s
+  (was 16–18 s); a tap during loading shows "Checking… (rules data still loading)" and answers once all
+  layers load; verdict and first action visible at half sheet (45% of a portrait phone); disclaimer
+  visible in every sheet state; search is tab stop 2 (was 8); friendly denied-location text; axe 0
+  violations; SGL 176 / Beaver Stadium / farmland / Rothrock answers unchanged on phone and desktop.
+- Follow-ups: core gives "Get the landowner's permission" for state forest (conditions_apply), where DCNR
+  policy already allows flying; the next-step list lost its heading on desktop.

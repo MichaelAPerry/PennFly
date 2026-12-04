@@ -4,7 +4,7 @@ import {
 } from './core/index.js';
 import {
   CEILING_BANDS, ceilingBandFilter, dateOnly, firstSymbolLayerId, formatPointHash, nominatimUrl,
-  parseNominatimResults, parsePoint, parsePointHash, provenanceView, sourceLabel, stadiumCircles, targetZoom, verdictView,
+  geolocationMessage, legendGroups, searchInput, sheetState, parseNominatimResults, parsePoint, parsePointHash, provenanceView, sourceLabel, stadiumCircles, targetZoom, verdictView,
 } from './view.js';
 
 const byId = id => document.getElementById(id);
@@ -35,22 +35,15 @@ function renderVerdict(result, searchAlternatives) {
   const panel = byId('result');
   panel.dataset.verdict = view.verdict;
   panel.dataset.summary = view.summary.status;
-  panel.replaceChildren(
-    element('h2', view.summary.title),
-    element('p', view.summary.detail),
-  );
-
-  for (const block of view.blocks) {
-    const section = element('section');
-    section.className = 'verdict-dimension';
-    section.append(element('h3', block.label), element('strong', block.title),
-      ...block.lines.map(line => element('p', line)));
-    panel.append(section);
-  }
+  const peek = byId('peek');
+  peek.textContent = view.summary.title;
+  peek.dataset.summary = view.summary.status;
+  const detail = element('p', view.summary.detail);
+  detail.className = 'summary-detail';
+  panel.replaceChildren(element('h2', view.summary.title), detail);
 
   const next = element('section');
   next.className = 'verdict-dimension';
-  next.append(element('h3', 'Next step'));
   const actions = element('ul');
   const nearestOutput = element('div');
   for (const action of view.nextActions) {
@@ -65,7 +58,14 @@ function renderVerdict(result, searchAlternatives) {
     } else {
       item.append(action.label);
     }
-    actions.append(item);
+    if (action === view.nextActions[0]) {
+      const first = element('ul');
+      first.className = 'first-action';
+      first.append(item);
+      panel.append(first);
+    } else {
+      actions.append(item);
+    }
   }
   next.append(actions);
   if (view.verdict === VERDICT.CHECK && view.summary.status !== 'outside') {
@@ -75,7 +75,18 @@ function renderVerdict(result, searchAlternatives) {
     next.append(button);
   }
   next.append(nearestOutput);
-  panel.append(next, element('p', `County: ${view.county}`));
+  panel.append(next);
+  const details = element('div');
+  details.className = 'full-detail';
+  panel.append(details);
+  for (const block of view.blocks) {
+    const section = element('section');
+    section.className = 'verdict-dimension';
+    section.append(element('h3', block.label), element('strong', block.title),
+      ...block.lines.map(line => element('p', line)));
+    details.append(section);
+  }
+  details.append(element('p', `County: ${view.county}`));
 
   for (const rule of view.rules) {
     const article = element('article');
@@ -84,10 +95,10 @@ function renderVerdict(result, searchAlternatives) {
     if (rule.quote) article.append(element('blockquote', rule.quote));
     if (rule.alternative) article.append(element('p', rule.alternative));
     if (rule.source) article.append(link(rule.citation, rule.source.url));
-    panel.append(article);
+    details.append(article);
   }
 
-  if (view.boundaries.length) panel.append(element('h3', 'Nearby restricted boundaries'), list(view.boundaries));
+  if (view.boundaries.length) details.append(element('h3', 'Nearby restricted boundaries'), list(view.boundaries));
 
   const airspace = element('div');
   airspace.className = 'airspace';
@@ -100,7 +111,7 @@ function renderVerdict(result, searchAlternatives) {
     channels.append(item);
   }
   airspace.append(channels);
-  panel.append(airspace, element('h3', 'What PennFly did not check'), list(view.notChecked));
+  details.append(airspace, element('h3', 'What PennFly did not check'), list(view.notChecked));
 }
 
 function renderProvenance(manifest) {
@@ -199,41 +210,56 @@ function addOverlays(map, overlays, data, manifest, beforeId) {
   }
 }
 
-function addControls(map, overlays) {
-  for (const overlay of overlays) {
-    const label = element('label');
-    const input = element('input');
-    input.type = 'checkbox';
-    input.checked = !overlay.hidden;
-    overlay.input = input;
-    input.addEventListener('change', () => {
-      overlay.colors.forEach((_, index) => {
-        const id = `pennfly-${overlay.id}-${index}`;
-        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', input.checked ? 'visible' : 'none');
-      });
-    });
+const legendMeanings = {
+  forests: ['Rules apply'],
+  'nps-units': ['Confirm who manages the parcel', 'Don’t launch'],
+  'game-lands': ['Don’t launch'],
+  parks: ['Don’t launch', 'Check designated-site rules'],
+  'wild-natural': ['Don’t launch'],
+  'nps-fee': ['Don’t launch'],
+  uasfm: CEILING_BANDS.map(band => `LAANC ceiling ${band.label}`),
+  controlled: ['FAA authorization needed'],
+  nsufr: ['Don’t fly'],
+  'nsufr-part-time': ['Check active hours'],
+  'restricted-sua': ['Check the controlling agency’s schedule'],
+  stadiums: ['Check current stadium restrictions'],
+  'county-lines': ['County boundaries'],
+};
 
-    const swatch = color => {
-      const node = element('span');
-      node.className = 'swatch';
-      node.style.borderColor = color;
-      if (!overlay.outline) node.style.backgroundColor = `${color}66`;
-      node.setAttribute('aria-hidden', 'true');
-      return node;
-    };
-    label.append(input);
-    if (!overlay.keys) label.append(swatch(overlay.colors[0]));
-    label.append(overlay.name);
-    layersPanel.append(label);
-    if (overlay.keys) {
+function addControls(map, overlays) {
+  for (const group of legendGroups(overlays)) {
+    if (!group.layers.length) continue;
+    const section = element('fieldset');
+    section.append(element('legend', group.title));
+    for (const overlay of group.layers) {
+      const label = element('label');
+      const input = element('input');
+      input.type = 'checkbox';
+      input.checked = !overlay.hidden;
+      overlay.input = input;
+      input.addEventListener('change', () => {
+        overlay.colors.forEach((_, index) => {
+          const id = `pennfly-${overlay.id}-${index}`;
+          if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', input.checked ? 'visible' : 'none');
+        });
+      });
       const legend = element('ul');
-      overlay.keys.forEach((key, index) => {
+      overlay.colors.forEach((color, index) => {
+        const swatch = element('span');
+        swatch.className = 'swatch';
+        swatch.style.setProperty('--swatch', color);
+        swatch.classList.toggle('outline', Boolean(overlay.outline));
+        swatch.setAttribute('aria-hidden', 'true');
+        const meaning = legendMeanings[overlay.id][index] ?? legendMeanings[overlay.id][0];
+        const key = overlay.id !== 'uasfm' && overlay.keys?.[index];
         const item = element('li');
-        item.append(swatch(overlay.colors[index]), key);
+        item.append(swatch, key ? `${key} · ${meaning}` : meaning);
         legend.append(item);
       });
-      layersPanel.append(legend);
+      label.append(input, overlay.name);
+      section.append(label, legend);
     }
+    layersPanel.append(section);
   }
 }
 
@@ -251,7 +277,7 @@ async function fetchBasemapStyle() {
   }
 }
 
-async function createMap(data, manifest, index, runCheck, initialLines) {
+async function createMap(runCheck, rulesReady, initialLines) {
   const plain = {
     version: 8,
     sources: {},
@@ -273,17 +299,23 @@ async function createMap(data, manifest, index, runCheck, initialLines) {
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   map.on('click', ({ lngLat }) => runCheck({ lat: lngLat.lat, lon: lngLat.wrap().lng }, false));
 
-  const overlays = makeOverlays(index).filter(overlay => data[overlay.source]);
-  addControls(map, overlays);
   const beforeId = firstSymbolLayerId(style);
-  map.once('load', () => {
+  // Style data is available before basemap tiles finish loading.
+  const styleReady = new Promise(resolve => {
+    if (map.getStyle()?.layers) resolve();
+    else map.once('styledata', resolve);
+  });
+  Promise.all([styleReady, rulesReady]).then(([, { data, manifest, index }]) => {
+    if (!index) return;
+    const overlays = makeOverlays(index).filter(overlay => data[overlay.source]);
+    addControls(map, overlays);
     addOverlays(map, overlays, data, manifest, beforeId);
     map.addSource('pennfly-alternatives', { type: 'geojson', data: initialLines() });
     map.addLayer({
       id: 'pennfly-alternatives', source: 'pennfly-alternatives', type: 'line',
       paint: { 'line-color': '#17352f', 'line-width': 3, 'line-dasharray': [2, 2] },
     }, beforeId);
-  });
+  }).catch(console.error);
 
   map.on('error', event => {
     if (basemapNotice.hidden && !event.sourceId?.startsWith('pennfly-')) basemapNotice.hidden = false;
@@ -345,10 +377,15 @@ function enableAddressSearch(runCheck) {
   submit.disabled = false;
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    const query = input.value.trim();
-    if (!query || pending || performance.now() - lastRequest < 1000) return;
+    const { point, query } = searchInput(input.value);
+    if (!point && (!query || pending || performance.now() - lastRequest < 1000)) return;
     results.replaceChildren();
     results.hidden = true;
+    if (point) {
+      message.textContent = '';
+      runCheck(point);
+      return;
+    }
     const connectionMessage = 'Address search needs a connection. Coordinates and map taps still work offline.';
     if (!navigator.onLine) {
       message.textContent = connectionMessage;
@@ -367,6 +404,7 @@ function enableAddressSearch(runCheck) {
         const choice = element('button', match.label);
         choice.type = 'button';
         choice.addEventListener('click', () => {
+          input.focus();
           results.hidden = true;
           message.textContent = '';
           runCheck(match);
@@ -415,53 +453,154 @@ async function prepareOffline() {
   offline.textContent = 'Point checks available offline.';
 }
 
-async function start() {
-  byId('disclaimer').textContent = DISCLAIMER;
-  byId('desktop-disclaimer').textContent = DISCLAIMER;
+const layout = document.querySelector('main');
+const sheet = byId('sheet');
+const sheetContent = byId('sheet-content');
+const handle = byId('sheet-toggle');
+const mobile = matchMedia('(width < 760px) or (height < 500px)');
+const side = matchMedia('(height < 500px) and (orientation: landscape)');
+const settings = byId('settings');
+let map;
+let marker;
+let selection;
+
+function positionMarker(recenter = false) {
+  if (!map || !selection) return;
+  const { lat, lon } = selection.point;
+  const coordinates = [lon, Math.max(-85.05, Math.min(85.05, lat))];
+  marker ??= new maplibregl.Marker({ color: '#17352f' });
+  marker.setLngLat(coordinates).addTo(map);
+  map.resize();
+  // The map container ends at the sheet edge, so its center is always in the visible map.
+  map.jumpTo({ center: coordinates, zoom: recenter ? targetZoom(map.getZoom()) : map.getZoom() });
+}
+
+function setSheet(state) {
+  if (!mobile.matches) state = 'full';
+  if (state === layout.dataset.sheet) return;
+  if (state === 'collapsed' && sheetContent.contains(document.activeElement)) handle.focus();
+  if (state === 'half' && document.activeElement.closest('.full-detail')) handle.focus();
+  layout.dataset.sheet = state;
+  handle.setAttribute('aria-expanded', String(state !== 'collapsed'));
+  handle.setAttribute('aria-label', state === 'full' ? 'Collapse result panel' : 'Expand result panel');
+  positionMarker();
+}
+
+mobile.addEventListener('change', () => setSheet(selection ? 'half' : 'collapsed'));
+side.addEventListener('change', () => positionMarker());
+new ResizeObserver(() => map?.resize()).observe(byId('map'));
+
+let drag;
+let dragged = false;
+handle.addEventListener('pointerdown', event => {
+  if (!event.isPrimary || event.button !== 0) return;
+  dragged = false;
+  drag = { id: event.pointerId, y: event.clientY };
+  handle.setPointerCapture(event.pointerId);
+});
+handle.addEventListener('pointercancel', () => { drag = undefined; });
+handle.addEventListener('pointerup', event => {
+  if (drag?.id !== event.pointerId) return;
+  const distance = drag.y - event.clientY;
+  drag = undefined;
+  dragged = Math.abs(distance) >= 12;
+  if (!dragged) return;
+  const state = layout.dataset.sheet;
+  const sizes = side.matches ? [72, innerHeight * .45, innerHeight * .9] :
+    ['collapsed', 'half', 'full'].map(candidate => {
+      layout.dataset.sheet = candidate;
+      return sheet.offsetHeight;
+    });
+  layout.dataset.sheet = state;
+  setSheet(sheetState(state, 'snap', distance, sizes));
+});
+handle.addEventListener('click', event => {
+  if (!event.detail || !dragged) setSheet(sheetState(layout.dataset.sheet, 'next'));
+  dragged = false;
+});
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !settings.open && mobile.matches) setSheet(sheetState(layout.dataset.sheet, 'escape'));
+});
+
+function openMenu(event, section) {
+  event.preventDefault();
+  const trigger = event.currentTarget;
+  settings.showModal();
+  if (section) {
+    const details = byId(section);
+    details.open = true;
+    details.querySelector('summary').focus();
+  }
+  settings.addEventListener('close', () => trigger.focus(), { once: true });
+}
+
+byId('menu').addEventListener('click', openMenu);
+for (const id of ['agency-credits', 'result-sources']) {
+  byId(id).addEventListener('click', event => openMenu(event, 'sources'));
+}
+byId('sheet-disclaimer').addEventListener('click', event => openMenu(event, 'about'));
+
+async function loadRules() {
   const manifest = await readJson('./data/manifest.json');
-  const dataDate = `Data built ${dateOnly(manifest.built_at)} UTC`;
-  byId('data-date').textContent = dataDate;
-  byId('desktop-data-date').textContent = dataDate;
+  byId('data-date').textContent = `Data built ${dateOnly(manifest.built_at)} UTC`;
   renderProvenance(manifest);
 
-  const data = Object.fromEntries(await Promise.all(
-    Object.entries(manifest.layers).map(async ([name, layer]) => [name, await readJson(`./data/${layer.file}`)]),
-  ));
-  const index = buildIndex(data, manifest);
+  let loaded = 0;
+  const entries = Object.entries(manifest.layers);
+  const progress = () => {
+    status.textContent = selection
+      ? `Checking… (rules data still loading) · ${loaded} of ${entries.length}`
+      : `Loading rules data… ${loaded} of ${entries.length}`;
+  };
+  progress();
+  const results = await Promise.allSettled(entries.map(async ([name, layer]) => {
+    const collection = await readJson(`./data/${layer.file}`);
+    loaded += 1;
+    progress();
+    return [name, collection];
+  }));
+  const data = Object.fromEntries(results.flatMap(result => {
+    if (result.status === 'fulfilled') return [result.value];
+    console.error(result.reason);
+    return [];
+  }));
+  if (!loaded) throw new Error('No rules layers loaded');
+  return { data, manifest, index: buildIndex(data, manifest), incomplete: loaded !== entries.length };
+}
 
-  let map;
-  let marker;
+async function start() {
+  byId('disclaimer').textContent = DISCLAIMER;
+  setSheet('collapsed');
+  let rules;
   let lines = alternativeLines(null, []);
   function drawLines(data) {
     lines = data;
     map?.getSource('pennfly-alternatives')?.setData(lines);
   }
+
+  function showResult() {
+    const result = checkPoint(selection.point, rules.index);
+    renderVerdict(result, (button, output) =>
+      searchAlternatives(rules.index, result.point, runCheck, drawLines, button, output));
+    sheetContent.scrollTop = 0;
+    status.textContent = rules.incomplete ? 'Some rules data could not be loaded.' : '';
+  }
+
   function runCheck(point, recenter = true) {
+    selection = { point, recenter };
     pointInput.value = `${point.lat.toFixed(6)}, ${point.lon.toFixed(6)}`;
     const hash = formatPointHash(point);
     if (location.hash !== hash) history.replaceState(null, '', hash);
-    const result = checkPoint(point, index);
-    renderVerdict(result, (button, output) =>
-      searchAlternatives(index, result.point, runCheck, drawLines, button, output));
     drawLines(alternativeLines(null, []));
-    if (map) {
-      const coordinates = [point.lon, Math.max(-85.05, Math.min(85.05, point.lat))];
-      marker ??= new maplibregl.Marker({ color: '#17352f' });
-      marker.setLngLat(coordinates).addTo(map);
-      if (recenter) map.jumpTo({ center: coordinates, zoom: targetZoom(map.getZoom()) });
+    setSheet('half');
+    if (rules?.index) {
+      showResult();
+    } else if (!rules) {
+      status.textContent = 'Checking… (rules data still loading)';
     }
-    status.textContent = map ? '' : 'Map unavailable. Coordinates and location still work.';
+    positionMarker(recenter);
   }
-
-  try {
-    map = await createMap(data, manifest, index, runCheck, () => lines);
-  } catch (error) {
-    console.error(error);
-    document.querySelector('.map-tools details').hidden = true;
-  }
-
-  status.textContent = map ? 'Click the map or enter coordinates to check a launch point.' :
-    'Map unavailable. Enter coordinates or use your location.';
 
   enableAddressSearch(runCheck);
   const checkHash = () => {
@@ -474,34 +613,53 @@ async function start() {
   byId('coordinates').addEventListener('submit', event => {
     event.preventDefault();
     const point = parsePoint(pointInput.value);
-    if (point) runCheck(point);
-    else {
-      status.textContent = 'Enter latitude (−90 to 90), then longitude (−180 to 180), separated by a comma.';
+    if (point) {
+      byId('coordinate-status').textContent = '';
+      settings.close();
+      runCheck(point);
+    } else {
+      byId('coordinate-status').textContent = 'Enter latitude (−90 to 90), then longitude (−180 to 180), separated by a comma.';
       pointInput.focus();
     }
   });
 
   byId('locate').addEventListener('click', () => {
+    const message = byId('address-status');
+    const onError = error => { message.textContent = geolocationMessage(error?.code); };
     if (!navigator.geolocation) {
-      status.textContent = 'Location is unavailable. Enter coordinates to check a point.';
+      onError();
       return;
     }
-    status.textContent = 'Finding your location…';
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => runCheck({ lat: coords.latitude, lon: coords.longitude }),
-      error => { status.textContent = `Could not get your location. ${error.message}`; },
-      { enableHighAccuracy: true, timeout: 10000 },
-    );
+    message.textContent = 'Finding your location…';
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      message.textContent = '';
+      runCheck({ lat: coords.latitude, lon: coords.longitude });
+    }, onError, { enableHighAccuracy: true, timeout: 10000 });
   });
+
+  const rulesReady = loadRules().then(loaded => {
+    rules = loaded;
+    if (selection) showResult();
+    else status.textContent = rules.incomplete ? 'Some rules data could not be loaded.' : '';
+    prepareOffline().catch(error => {
+      console.error(error);
+      byId('offline').textContent = 'Offline storage could not be prepared.';
+    });
+    return rules;
+  }).catch(error => {
+    console.error(error);
+    status.textContent = 'PennFly data could not be loaded. Reload to try again.';
+    rules = {};
+    return rules;
+  });
+
+  try {
+    map = await createMap(runCheck, rulesReady, () => lines);
+    positionMarker(selection?.recenter);
+  } catch (error) {
+    console.error(error);
+    byId('basemap').hidden = false;
+  }
 }
 
-byId('coordinates').addEventListener('submit', event => event.preventDefault());
-byId('agency-credits').addEventListener('click', () => { byId('sources').open = true; });
-start().catch(error => {
-  console.error(error);
-  status.textContent = 'PennFly data could not be loaded. Reload to try again.';
-});
-prepareOffline().catch(error => {
-  console.error(error);
-  byId('offline').textContent = 'Offline storage could not be prepared.';
-});
+start();

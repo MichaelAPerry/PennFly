@@ -10,7 +10,7 @@ const data = join(web, '../data/dist');
 const vendor = join(web, 'node_modules/maplibre-gl/dist');
 const manifest = JSON.parse(await readFile(join(data, 'manifest.json'), 'utf8'));
 
-const shell = ['index.html', 'app.js', 'view.js', 'style.css'];
+const shell = ['index.html', 'app.js', 'view.js', 'style.css', 'icon.svg'];
 const coreFiles = await readdir(core);
 const dataFiles = ['manifest.json', ...Object.values(manifest.layers).map(layer => layer.file)];
 const vendorFiles = ['maplibre-gl.js', 'maplibre-gl.css', 'LICENSE.txt'];
