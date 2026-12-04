@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildIndex, checkPoint, NOT_CHECKED, SOURCES } from '../../core/src/index.js';
-import { airspaceView, ceilingBandFilter, stadiumCircles, firstSymbolLayerId, parsePoint, provenanceView, targetZoom, verdictView } from '../view.js';
+import { geolocationMessage, legendGroups, searchInput, sheetState, airspaceView, ceilingBandFilter, stadiumCircles, firstSymbolLayerId, parsePoint, provenanceView, targetZoom, verdictView } from '../view.js';
 
 test('overlays go below the first symbol layer or append when there are no symbols', () => {
   const background = { id: 'background', type: 'background' };
@@ -135,4 +135,47 @@ test('verdict view preserves next actions and shows data date and stale warning'
     ...result.live.notes.slice(0, 2), 'Data built 2026-12-04 UTC', result.live.notes[2],
   ]);
   assert.deepEqual(view.nextActions, result.summary.next_actions);
+});
+
+test('header search routes valid coordinates locally and trims address queries', () => {
+  assert.deepEqual(searchInput(' 40.9, -77.6 '), { point: { lat: 40.9, lon: -77.6 } });
+  assert.deepEqual(searchInput(' 123 Main St, Altoona '), { query: '123 Main St, Altoona' });
+  assert.deepEqual(searchInput(''), { query: '' });
+});
+
+test('sheet cycles with the button and collapses on Escape', () => {
+  assert.equal(sheetState('collapsed', 'next'), 'half');
+  assert.equal(sheetState('half', 'next'), 'full');
+  assert.equal(sheetState('full', 'next'), 'collapsed');
+  assert.equal(sheetState('full', 'prev'), 'half');
+  assert.equal(sheetState('collapsed', 'prev'), 'collapsed');
+  assert.equal(sheetState('full', 'escape'), 'collapsed');
+});
+
+test('sheet snaps to the nearest height in either direction', () => {
+  const sizes = [72, 360, 700];
+  assert.equal(sheetState('collapsed', 'snap', 30, sizes), 'collapsed');
+  assert.equal(sheetState('collapsed', 'snap', 200, sizes), 'half');
+  assert.equal(sheetState('half', 'snap', 350, sizes), 'full');
+  assert.equal(sheetState('full', 'snap', -450, sizes), 'half');
+  assert.equal(sheetState('half', 'snap', -500, sizes), 'collapsed');
+});
+
+test('geolocation errors offer recovery without exposing browser errors', () => {
+  assert.equal(geolocationMessage(1),
+    'Location is off for this site. Allow it in your browser settings, or search for a place.');
+  for (const code of [2, 3, undefined]) {
+    assert.equal(geolocationMessage(code), "Couldn't get your location. Try again, or search for a place.");
+  }
+});
+
+test('legend groups preserve input order, layer IDs and visibility defaults', () => {
+  const controlled = { id: 'controlled', hidden: true };
+  const parks = { id: 'parks' };
+  const counties = { id: 'county-lines', hidden: true };
+  const stadiums = { id: 'stadiums', hidden: true };
+  assert.deepEqual(legendGroups([controlled, parks, counties, stadiums]), [
+    { title: 'Land', layers: [parks, counties] },
+    { title: 'Airspace', layers: [controlled, stadiums] },
+  ]);
 });

@@ -4,62 +4,95 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#17352f">
-  <title>PennFly | Pennsylvania drone launch map</title>
+  <title>PennFly | Find somewhere to fly</title>
+  <meta name="description" content="Find somewhere to fly. Check a Pennsylvania drone launch point against mapped land and airspace rules.">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="stylesheet" href="./vendor/maplibre-gl.css">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./vendor/maplibre-gl.js"></script>
   <script type="module" src="./app.js"></script>
 </head>
 <body>
-  <main>
-    <div id="map" aria-label="Pennsylvania drone launch map"></div>
-    <div class="map-tools">
-      <h1>PennFly</h1>
-      <details>
-        <summary>Map layers</summary>
-        <div id="layers"></div>
-      </details>
-    </div>
-    <span id="basemap" role="status" hidden>Basemap unavailable</span>
-    <div class="credits">
-      <a href="https://openfreemap.org/">OpenFreeMap</a> ·
-      <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> ·
-      <a href="#sources" id="agency-credits">PGC · DCNR · PennDOT · NPS</a>
-    </div>
-    <section class="sheet" aria-label="Launch check">
-      <form id="address-search">
-        <label for="address">Address or place in Pennsylvania</label>
-        <div class="coordinate-row">
-          <input id="address" type="search" required autocomplete="off" aria-describedby="address-privacy">
-          <button id="address-submit" disabled>Search</button>
-        </div>
-        <p id="address-privacy">Search by OpenStreetMap Nominatim. Your search text is sent to OpenStreetMap.</p>
-      </form>
+  <a class="skip-link" href="#sheet">Skip to launch check</a>
+  <header class="toolbar">
+    <h1>
+      <svg viewBox="0 0 40 40" aria-hidden="true" width="36" height="36">
+        <path fill="#17352F" d="M4 10h9l-2-6h18l-2 6h9l-7 26H11z"/>
+        <path fill="#F5F2E9" d="m11 24 17-10-6 17-3-7z"/>
+      </svg>
+      <span>PennFly <small>Find somewhere to fly</small></span>
+    </h1>
+    <form id="address-search" role="search">
+      <label for="address" class="visually-hidden">Search a place or address</label>
+      <input id="address" type="search" placeholder="Search a place or address" required autocomplete="off" aria-describedby="address-privacy">
+      <button id="address-submit" disabled>Search</button>
+    </form>
+    <button id="locate" type="button" aria-label="Use my location" title="Use my location">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/>
+        <path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>
+      </svg>
+    </button>
+    <button id="menu" type="button" aria-haspopup="dialog">Menu</button>
+    <p id="address-privacy">Searches are sent to OpenStreetMap</p>
+    <div class="search-feedback">
       <p id="address-status" role="status"></p>
       <ul id="address-results" hidden></ul>
+    </div>
+  </header>
+  <main data-sheet="collapsed">
+    <div class="map-area">
+      <div id="map" aria-label="Pennsylvania drone launch map"></div>
+      <span id="basemap" role="status" hidden>Basemap unavailable</span>
+      <div class="credits">
+        <a href="https://openfreemap.org/">OpenFreeMap</a> ·
+        <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> ·
+        <a href="#sources" id="agency-credits" aria-haspopup="dialog">PGC · DCNR · PennDOT · NPS · FAA</a>
+      </div>
+    </div>
+    <section class="sheet" id="sheet" aria-label="Launch check" tabindex="-1">
+      <button id="sheet-toggle" type="button" aria-label="Expand result panel" aria-expanded="false" aria-controls="sheet-content"><span></span></button>
+      <p id="peek">Tap the map or search to check a spot</p>
+      <div id="sheet-content">
+        <div id="result" aria-live="polite"></div>
+        <button id="result-sources" class="full-detail" type="button" aria-haspopup="dialog">Data sources</button>
+        <p id="offline" class="full-detail" role="status"></p>
+      </div>
+      <p id="status" role="status">Loading rules data…</p>
+      <button id="sheet-disclaimer" type="button" aria-haspopup="dialog">Not legal advice — verify before you fly</button>
+    </section>
+  </main>
+  <dialog id="settings" aria-labelledby="settings-title">
+    <div class="dialog-header">
+      <h2 id="settings-title">PennFly menu</h2>
+      <form method="dialog"><button autofocus>Close</button></form>
+    </div>
+    <p class="dialog-disclaimer">Not legal advice — verify before you fly</p>
+    <details id="legend">
+      <summary>Map layers &amp; legend</summary>
+      <div id="layers"></div>
+    </details>
+    <details id="sources">
+      <summary>Data sources</summary>
+      <p id="data-date"></p>
+      <div id="provenance"></div>
+    </details>
+    <details id="advanced">
+      <summary>Coordinates (advanced)</summary>
       <form id="coordinates">
         <label for="point">Coordinates (latitude, longitude)</label>
         <div class="coordinate-row">
           <input id="point" name="point" placeholder="40.9, -77.6" required>
           <button>Check</button>
         </div>
-        <button id="locate" type="button">Use my location</button>
+        <p id="coordinate-status" role="status"></p>
       </form>
-      <p id="status" role="status">Loading land and FAA data…</p>
-      <p id="offline" role="status"></p>
-      <div id="result" aria-live="polite"></div>
-      <details id="sources">
-        <summary>Data sources</summary>
-        <div id="provenance"></div>
-      </details>
-    </section>
-  </main>
-  <footer>
-    <div class="desktop-disclaimer"><strong>Not legal advice — verify before you fly</strong> <span id="desktop-data-date"></span><p id="desktop-disclaimer"></p></div>
-    <details>
-      <summary><strong>Not legal advice — verify before you fly</strong> <span id="data-date"></span></summary>
-      <p id="disclaimer"></p>
     </details>
-  </footer>
+    <details id="about">
+      <summary>About &amp; disclaimer</summary>
+      <p id="disclaimer"></p>
+      <p>Search by OpenStreetMap Nominatim. Your search text is sent to OpenStreetMap.</p>
+    </details>
+  </dialog>
 </body>
 </html>

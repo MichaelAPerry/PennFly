@@ -154,7 +154,7 @@ export function formatPointHash({ lat, lon }) {
 }
 
 export function parsePointHash(hash) {
-  return hash.startsWith('#') ? parsePoint(hash.slice(1)) : null;
+  return hash.startsWith('#') ? parsePoint(hash.slice(1).replace(/^p=/, '')) : null;
 }
 
 export function nominatimUrl(query) {
@@ -173,4 +173,41 @@ export function parseNominatimResults(data) {
     const point = parsePoint(`${item.lat},${item.lon}`);
     return point ? [{ ...point, label: item.display_name }] : [];
   }).slice(0, 5);
+}
+
+export function searchInput(value) {
+  const point = parsePoint(value);
+  return point ? { point } : { query: value.trim() };
+}
+
+const SHEET_STATES = ['collapsed', 'half', 'full'];
+
+export function sheetState(state, action, distance = 0, sizes = []) {
+  const current = SHEET_STATES.indexOf(state);
+  switch (action) {
+    case 'next': return SHEET_STATES[(current + 1) % SHEET_STATES.length];
+    case 'prev': return SHEET_STATES[Math.max(0, current - 1)];
+    case 'escape': return 'collapsed';
+    case 'snap': {
+      const target = sizes[current] + distance;
+      return SHEET_STATES[sizes.reduce((nearest, size, index) =>
+        Math.abs(size - target) < Math.abs(sizes[nearest] - target) ? index : nearest, current)];
+    }
+    default: return state;
+  }
+}
+
+export function geolocationMessage(code) {
+  return code === 1
+    ? 'Location is off for this site. Allow it in your browser settings, or search for a place.'
+    : "Couldn't get your location. Try again, or search for a place.";
+}
+
+const LAND_OVERLAYS = new Set(['forests', 'nps-units', 'game-lands', 'parks', 'wild-natural', 'nps-fee', 'county-lines']);
+
+export function legendGroups(overlays) {
+  return [
+    { title: 'Land', layers: overlays.filter(overlay => LAND_OVERLAYS.has(overlay.id)) },
+    { title: 'Airspace', layers: overlays.filter(overlay => !LAND_OVERLAYS.has(overlay.id)) },
+  ];
 }

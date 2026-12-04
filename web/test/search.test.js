@@ -25,6 +25,7 @@ test('point hashes round-trip and other fragments are ignored', () => {
   assert.equal(formatPointHash(point), '#41.48,-77.6');
   assert.deepEqual(parsePointHash(formatPointHash(point)), point);
   assert.deepEqual(parsePointHash('#41.48,-77.60'), point);
+  assert.deepEqual(parsePointHash('#p=41.48,-77.60'), point);
   for (const hash of ['', '#sources', '#91,-77.6', '#41.48,-181', '#41.48', '41.48,-77.6']) {
     assert.equal(parsePointHash(hash), null);
   }
