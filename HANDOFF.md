@@ -29,6 +29,15 @@
   Mahoning Creek Lake + outflow, Crooked Creek Lake + outflow, Raystown Lake, Marsh Run (Indiana Borough).
 - Open: conditions_apply next action says "landowner's permission" on state forest (DCNR is the owner and
   allows flying): reword in core. Next-step list heading on desktop.
+- USACE (Michael, 2026-12-04: Allegheny locks missing). Verified so far: 36 CFR 327.4(b) "The operation of aircraft on
+  project lands at locations other than those designated by the District Commander is prohibited" (LII, 65 FR 6899);
+  Corps Lakes Gateway (corpslakes.erdc.dren.mil/employees/uas/uas.cfm, read 2026-12-04): "The operation of aircraft,
+  including UAS, at USACE project locations other than those designed by the District Commander is prohibited. This
+  includes the UAS operation for hobby, recreational, and/or commercial purposes." Pittsburgh District (Facebook
+  2021-12-22): can't fly "over our locks, dams or reservoirs unless you adhere to specific policy guidance";
+  approval via geospatial-lrp.usace.army.mil/uas.html (DoD cert chain, not readable without DoD roots). Not an FAA
+  zone: locks are absent from the FAA NSUFR layer. Wording: Corps rule on project land/water, get Corps approval;
+  never call it an FAA ban. Step 3 first item: locks/dams + Corps lakes footprints (find a geometry source).
 - Open: stadium TFR wording not confirmed against faa.gov (page loads by script).
 
 ## Decisions
