@@ -22,8 +22,8 @@
   Deferred until after 4: cached offline basemaps, flight-area polygons, a separate waterway mode.
 - Municipal (Michael, 2026-12-04, reverses 2026-12-03): add DCNR local parks as ownership info; § 305 stays as
   context, never claim an ordinance is enforceable or void. Municipal boundaries stay out.
-- Tagline: not "Know before you launch" (too close to the FAA's "Know Before You Fly"). Claude, Codex and DeepSeek
-  each propose ten; Michael picks.
+- Tagline: "Find somewhere to fly" (Michael, 2026-12-04: "the one you all landed on"; Claude, Codex and DeepSeek
+  each put a variant of it first). Not "Know before you launch" (too close to the FAA's "Know Before You Fly").
 - Test places (western PA, verify each before encoding): Blue Spruce Park, Yellow Creek SP, Hemlock Lake, Two Lick
   Reservoir, Keystone Lake, Rosston and Templeton boat launches, Cowanshannock Creek access, Armstrong Trail,
   Mahoning Creek Lake + outflow, Crooked Creek Lake + outflow, Raystown Lake, Marsh Run (Indiana Borough).
