@@ -35,7 +35,14 @@
   including UAS, at USACE project locations other than those designed by the District Commander is prohibited. This
   includes the UAS operation for hobby, recreational, and/or commercial purposes." Pittsburgh District (Facebook
   2021-12-22): can't fly "over our locks, dams or reservoirs unless you adhere to specific policy guidance";
-  approval via geospatial-lrp.usace.army.mil/uas.html (DoD cert chain, not readable without DoD roots). Not an FAA
+  approval via geospatial-lrp.usace.army.mil/uas.html (DoD cert chain; Michael sent the page and both forms
+  2026-12-04). Page: "If you would like to operate an Unmanned Aircraft System (UAS; i.e. drone) on any of the USACE
+  properties within the Pittsburgh District, you will need to fill out the following forms" and email them; only two
+  forms: Contractor (ENG 3062) and Third-Party (form date MAR2025). Third-Party form: for "an entity not associated
+  with USACE and not a USACE Contractor ... requesting to operate aircraft on USACE government property for commercial
+  purposes", to Geospatial.LRP@usace.army.mil; needs Part 107, a drone on the DIU Blue UAS list (no DJI), APL 95-1-1
+  compliance, indemnity. No recreational path. So Pittsburgh District Corps property = "Don't launch" for hobbyists;
+  mention the commercial route only as info. Not an FAA
   zone: locks are absent from the FAA NSUFR layer. Wording: Corps rule on project land/water, get Corps approval;
   never call it an FAA ban. Step 3 first item: locks/dams + Corps lakes footprints (find a geometry source).
 - Open: stadium TFR wording not confirmed against faa.gov (page loads by script).
