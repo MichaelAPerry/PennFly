@@ -1,26 +1,37 @@
 # PennFly handoff
 
-## NOW (2026-12-03)
-- Phase 1 done: ingest (ingest/), point-query core + tests (core/), source registry (data/sources.json), README.
-  `cd ingest && uv run python -m pennfly_ingest.build`, then `cd core && npm test` (28 pass; 5 pytest in ingest).
-- Next: Phase 2 web map in web/ (MapLibre, static, loads data/dist, click-to-check panel, disclaimer, provenance
-  from manifest.json). Decide how data/dist gets to GitHub Pages (CI runs the ingest, or commit a simplified build).
-- Public on GitHub: https://github.com/MichaelAPerry/PennFly (main = Phase 1, 850aec9). Commits use the GitHub
-  noreply email (repo-local git config). Forgejo: goes in the obsidian-order org (Michael, 2026-12-03); remote `forgejo` =
-  git@forgejo:obsidian-order/PennFly.git. Michael created the repo; main and feature branches are pushed.
-  Remote `origin` = GitHub (the DeepSeek box keys approval off `origin`).
-- Michael 2026-12-03: public repo, so DeepSeek and Codex do the lion's share of the work. PR #1 (NPS) and #2 (web
-  map) merged; live at https://michaelaperry.github.io/PennFly/ (Pages via GitHub Actions). Phase 3 airspace: PR
-  from feat/airspace. Claude merges PennFly PRs after review (Michael, 2026-12-03), then syncs Forgejo main.
-  Municipal/local-park layers: decided against (53 Pa.C.S. § 305 preempts local drone rules; see DEVLOG
-  2026-12-03). Phase 4 (nearest alternative, address search, share links, MCP server in mcp/, weekly rebuild): PR from
-  feat/phase4. Next: PMTiles to cut
-  the 15 MB first load, and confirming the stadium TFR wording against the FAA page. Repo is in approved-repos (Claude added it, Michael's OK).
-- Forgejo token for `agent` is in nas.env (FORGEJO_TOKEN, 2026-12-03): agents can create obsidian-order repos via the API.
+## NOW (2026-12-04)
+- Live: https://michaelaperry.github.io/PennFly/ (GitHub Pages via Actions, rebuilt on push and every Monday).
+  Done: land rules (PGC, DCNR, NPS), FAA airspace + LAANC, nearest alternative, address search, share links,
+  MCP server (mcp/). Tests: ingest pytest, core, web, mcp (`npm test` in each).
+- Repos: GitHub MichaelAPerry/PennFly (remote `origin`; DeepSeek box keys off it) and Forgejo
+  obsidian-order/PennFly (remote `forgejo`). Commits use the GitHub noreply email (repo-local config).
+  Feature branches + PRs; Claude merges after review (Michael, 2026-12-03), then pushes main to Forgejo.
+- Workers (Michael, 2026-12-03): public repo, Codex and DeepSeek do most implementation; Claude leads, reviews,
+  does legal/data research and browser checks. Codex usage: read rate_limits in ~/.codex/sessions logs.
+- Direction (Michael, 2026-12-04, from Codex's redesign brief, discussed): help people find somewhere to fly.
+  Order agreed:
+  0. Baseline browser audit (screenshots, download size, time to usable).
+  1. Verdict model: separate ground permission / airspace / live conditions; "nothing mapped" is never
+     "permitted"; replace "Launch OK".
+  2. Redesign: three-state bottom sheet, search in header, legend, identity (keystone), outdoor contrast.
+  3. Data: USACE lands/waters, PFBC properties + launches, DCNR local parks (as ownership info), the six DCNR
+     drone sites as verified sites. Claude verifies law/endpoints first.
+  4. "Find somewhere to fly" on real destinations, agency registry, copyable permission-request template.
+  5. Installable PWA, regional offline downloads, preflight checklist, saved locations (local, exportable).
+  Deferred until after 4: cached offline basemaps, flight-area polygons, a separate waterway mode.
+- Municipal (Michael, 2026-12-04, reverses 2026-12-03): add DCNR local parks as ownership info; § 305 stays as
+  context, never claim an ordinance is enforceable or void. Municipal boundaries stay out.
+- Tagline: not "Know before you launch" (too close to the FAA's "Know Before You Fly"). Claude, Codex and DeepSeek
+  each propose ten; Michael picks.
+- Test places (western PA, verify each before encoding): Blue Spruce Park, Yellow Creek SP, Hemlock Lake, Two Lick
+  Reservoir, Keystone Lake, Rosston and Templeton boat launches, Cowanshannock Creek access, Armstrong Trail,
+  Mahoning Creek Lake + outflow, Crooked Creek Lake + outflow, Raystown Lake, Marsh Run (Indiana Borough).
+- Open: stadium TFR wording not confirmed against faa.gov (page loads by script).
 
 ## Decisions
 - Core is dependency-free JS (runs in browser and Node); ingest is Python (shapely/pyproj/requests via uv).
-- Plain GeoJSON in data/dist for now (~14 MB). PMTiles/FlatGeobuf when the web map needs it.
+- Plain GeoJSON in data/dist (~15 MB). Lighter load: PMTiles for drawing, regional query data for checks (step 5).
 - State forests are NOT a default ban (brief was wrong): DCNR policy allows recreational flying; Wild/Natural
   Areas restricted; general forest = "check carefully". Proposed WNAs = check.
 - The six flying-site parks are "check carefully" park-wide until site geometry is curated (DCNR publishes none).
@@ -32,6 +43,6 @@
   a unit with no tract data (DEWA) = restricted whole-unit. Source: nps.gov "Unmanned Aircraft in the National
   Parks" (PM 14-05 "still in force", page updated 2025-05-22). The PM PDF itself 404s; eCFR blocked automated fetch.
 - The DeepSeek box has no network: it writes code + unit tests; Claude runs ingest and known-point checks.
-- Work after main goes on feature branches; Michael merges.
+- Work goes on feature branches; Claude merges PennFly PRs after review.
 - NPS public (state/city-owned) tracts = check, with "don't launch unless the park confirms" wording. Phase 3's
   national-security layer will make Independence Mall restricted.
