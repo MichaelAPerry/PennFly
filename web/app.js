@@ -156,6 +156,10 @@ const flyingSitePark = contains('PARK_NAME', DRONE_SITE_PARKS);
 function makeOverlays(index) {
   const unitWithTracts = contains('UNIT_CODE', [...index.nps.unitsWithTracts]);
   const pittsburgh = ['==', ['coalesce', ['get', 'ORG_CODE'], ''], 'LRP'];
+  const projectName = ['coalesce', ['get', 'name'], ['get', 'FEATURENAME'], ''];
+  const blueMarsh = ['all', ['!', ['has', 'PROPERTYIDCODE']],
+    ['>=', ['index-of', 'BLUE MARSH', ['upcase', projectName]], 0]];
+  const corpsProhibited = ['any', pittsburgh, blueMarsh];
   const classes = ['B', 'C', 'D', 'E'];
   const surfaceFloor = max => ['all',
     ['==', ['get', 'LOWER_CODE'], 'SFC'],
@@ -177,9 +181,10 @@ function makeOverlays(index) {
       ],
     ] },
     { id: 'local-parks', name: 'Local parks', source: 'local_parks', colors: ['#9a5d08'] },
-    { id: 'usace', name: 'Army Corps of Engineers land', sources: ['usace_sites', 'usace_fee_parcels'],
-      colors: ['#8d224f', '#a16a00'], filters: [pittsburgh, ['!', pittsburgh]],
-      keys: ['Pittsburgh District', 'Other districts'] },
+    { id: 'usace', name: 'Army Corps of Engineers land', sources: ['usace_sites', 'usace_fee_parcels', 'usace_padus'],
+      colors: ['#8d224f', '#a16a00'], filters: [corpsProhibited, ['!', corpsProhibited]],
+      keys: ['Pittsburgh District and Blue Marsh Lake', 'Other Corps land'] },
+    { id: 'usace-structures', name: 'Corps locks and dams', source: 'usace_structures', colors: ['#a41e2e'], opacity: 0.7 },
     { id: 'uasfm', name: 'UAS Facility Map ceilings', source: 'faa_uasfm', hidden: true,
       colors: CEILING_BANDS.map(band => band.color), keys: CEILING_BANDS.map(band => band.label),
       filters: CEILING_BANDS.map((_, index) => ceilingBandFilter(index)) },
@@ -220,7 +225,7 @@ function addOverlays(map, overlays, data, manifest, beforeId) {
           layout: { visibility: overlay.input.checked ? 'visible' : 'none' },
           paint: overlay.outline ? { 'line-color': color, 'line-width': 1 } : {
             'fill-color': color,
-            'fill-opacity': 0.4,
+            'fill-opacity': overlay.opacity ?? 0.4,
             'fill-outline-color': color,
           },
         }, beforeId);
@@ -237,6 +242,7 @@ const legendMeanings = {
   'wild-natural': ['Don’t launch'],
   'nps-fee': ['Don’t launch'],
   usace: ['Don’t launch', 'Permission needed'],
+  'usace-structures': ['Don’t launch'],
   'local-parks': ['Permission needed'],
   uasfm: CEILING_BANDS.map(band => `LAANC ceiling ${band.label}`),
   controlled: ['FAA authorization needed'],

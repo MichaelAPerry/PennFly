@@ -67,6 +67,13 @@ function nearLand(index, lon, lat, insidePlaces, bufferM) {
   return near.sort((a, b) => a.distance_m - b.distance_m);
 }
 
+function corpsProjectKey(place) {
+  const name = place.trim().toLowerCase();
+  if (/\bblue marsh\b/.test(name)) return 'blue marsh lake';
+  if (name === 'francis e. walter recreation area') return 'francis e. walter dam';
+  return name.replace(/ recreation area$/, ' lake');
+}
+
 function dataDates(manifest) {
   if (!manifest?.layers) return null;
   const out = {};
@@ -113,6 +120,7 @@ export function checkPoint(point, index, opts = {}) {
 
   const rules = [];
   const namedCorpsSites = new Set();
+  const corpsProjects = new Set();
   const feeProjects = new Set();
   for (const name of Object.keys(RULE_FOR_LAYER)) {
     for (const { f } of hits(index, name, lon, lat)) {
@@ -120,7 +128,13 @@ export function checkPoint(point, index, opts = {}) {
       if (name === 'usace_sites' && p.FEATURENAME) namedCorpsSites.add(p.ORG_CODE);
       if (name === 'usace_fee_parcels' && namedCorpsSites.has(p.ORG_CODE)) continue;
       const rule = RULE_FOR_LAYER[name](p, index);
+      if (name.startsWith('usace_') && name !== 'usace_fee_parcels') {
+        const key = corpsProjectKey(rule.place);
+        if (corpsProjects.has(key)) continue;
+        corpsProjects.add(key);
+      }
       if (name === 'usace_fee_parcels') {
+        if (p.FEATURENAME && corpsProjects.has(corpsProjectKey(p.FEATURENAME))) continue;
         const key = JSON.stringify([p.ORG_CODE, rule.place]);
         if (feeProjects.has(key)) continue;
         feeProjects.add(key);

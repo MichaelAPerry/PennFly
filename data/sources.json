@@ -32,6 +32,29 @@
         "ORG_CODE"
       ]
     },
+    "usace_padus": {
+      "phase": 1,
+      "agency": "USGS GAP, PAD-US 4.1 (manager: U.S. Army Corps of Engineers)",
+      "license": "Public domain (USGS)",
+      "title": "USACE lands from PAD-US",
+      "dataset": "Federal Fee Managers Authoritative, PAD-US 4.1",
+      "url": "https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/Federal_Fee_Managers_Authoritative_PADUS/FeatureServer/0",
+      "attribution": "Data: USGS Gap Analysis Project, PAD-US 4.1. PennFly clips to the Pennsylvania bounding box.",
+      "where": "Mang_Name = 'USACE' AND State_Nm = 'PA'",
+      "date_field": "Src_Date",
+      "out_fields": ["Unit_Nm", "Src_Date"]
+    },
+    "usace_structures": {
+      "phase": 1,
+      "agency": "OpenStreetMap contributors (structures) / U.S. Army Corps of Engineers (project match)",
+      "license": "ODbL 1.0: © OpenStreetMap contributors",
+      "title": "Corps locks and dams",
+      "dataset": "OpenStreetMap dam, weir, lock gate and lock ways",
+      "url": "https://overpass-api.de/api/interpreter",
+      "landing_page": "https://www.openstreetmap.org/copyright",
+      "attribution": "Structure positions come from © OpenStreetMap contributors (ODbL 1.0). PennFly buffers the mapped dam and lock lines by 30 m (152 m at Baltimore District dams).",
+      "out_fields": ["name", "ORG_CODE", "kind", "osm_ids", "buffer_m"]
+    },
     "local_parks": {
       "phase": 1,
       "title": "Local Parks (Bureau of Recreation and Conservation)",
