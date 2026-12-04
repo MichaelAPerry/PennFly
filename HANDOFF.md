@@ -9,9 +9,10 @@
   noreply email (repo-local git config). Forgejo: goes in the obsidian-order org (Michael, 2026-12-03); remote `forgejo` =
   git@forgejo:obsidian-order/PennFly.git. Michael created the repo; main and feature branches are pushed.
   Remote `origin` = GitHub (the DeepSeek box keys approval off `origin`).
-- Michael 2026-12-03: public repo, so DeepSeek and Codex do the lion's share of the work. NPS layer done on branch
-  feat/nps-layer (pushed to both remotes), waiting on Michael to merge. Next: Phase 2 web map (Codex if under its
-  ceiling, else DeepSeek), then Phase 3 airspace. Repo is in approved-repos (Claude added it, Michael's OK).
+- Michael 2026-12-03: public repo, so DeepSeek and Codex do the lion's share of the work. NPS layer: PR #1
+  (feat/nps-layer). Phase 2 web map: PR #2 (feat/web-map, built on #1; merge #1 first). After merge, Michael
+  enables Pages (Settings > Pages > Source: GitHub Actions); site will be https://michaelaperry.github.io/PennFly/.
+  Next: Phase 3 airspace (Codex), then cut the 17 MB first load (PMTiles for display). Repo is in approved-repos (Claude added it, Michael's OK).
 - Forgejo token for `agent` is in nas.env (FORGEJO_TOKEN, 2026-12-03): agents can create obsidian-order repos via the API.
 
 ## Decisions

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17352f">
+  <title>PennFly | Pennsylvania drone launch map</title>
+  <link rel="stylesheet" href="./vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./vendor/maplibre-gl.js"></script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <main>
+    <div id="map" aria-label="Pennsylvania drone launch map"></div>
+    <div class="map-tools">
+      <h1>PennFly</h1>
+      <details>
+        <summary>Map layers</summary>
+        <div id="layers"></div>
+      </details>
+    </div>
+    <span id="basemap" role="status" hidden>Basemap unavailable</span>
+    <div class="credits">
+      <a href="https://openfreemap.org/">OpenFreeMap</a> ·
+      <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> ·
+      <a href="#sources" id="agency-credits">PGC · DCNR · PennDOT · NPS</a>
+    </div>
+    <section class="sheet" aria-label="Launch check">
+      <form id="coordinates">
+        <label for="point">Coordinates (latitude, longitude)</label>
+        <div class="coordinate-row">
+          <input id="point" name="point" placeholder="40.9, -77.6" required>
+          <button>Check</button>
+        </div>
+        <button id="locate" type="button">Use my location</button>
+      </form>
+      <p id="status" role="status">Loading land boundaries…</p>
+      <p id="offline" role="status"></p>
+      <div id="result" aria-live="polite"></div>
+      <details id="sources">
+        <summary>Data sources</summary>
+        <div id="provenance"></div>
+      </details>
+    </section>
+  </main>
+  <footer>
+    <div class="desktop-disclaimer"><strong>Not legal advice — verify before you fly</strong> <span id="desktop-data-date"></span><p id="desktop-disclaimer"></p></div>
+    <details>
+      <summary><strong>Not legal advice — verify before you fly</strong> <span id="data-date"></span></summary>
+      <p id="disclaimer"></p>
+    </details>
+  </footer>
+</body>
+</html>
