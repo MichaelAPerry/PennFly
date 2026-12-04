@@ -59,3 +59,20 @@
   Census geocoder rejected: no CORS. 13 pytest + 68 core + 15 web + 1 MCP pass; browser-checked desktop and phone
   (share link, nearest 0.13-0.19 s at Letterkenny, check-this-spot, live address search); MCP smoke-tested over stdio.
 - Not done: PMTiles/lighter first load (needs tippecanoe, not in Codex's sandbox).
+
+## 2026-12-04 Baseline audit and step 1: verdict model (branch feat/verdict-model)
+- Baseline (live site, Playwright; phone/tablet throttled to ~1.6 Mbps, 150 ms): download 3.2-3.7 MB (Pages
+  gzips the 15 MB of GeoJSON); map and checks usable at 16-18 s on throttled phone sizes, 0.9 s desktop: the map
+  waits for all data before drawing. Panels cover 45-47% of a phone screen before any check; phone landscape
+  gets the desktop layout, the footer takes ~30% and the verdict is off-screen. axe WCAG A/AA: 0 violations at
+  all sizes. Search is the 8th tab stop. Geolocation denial shows the raw browser error.
+- Step 1 route: Codex (~92k tokens). core/src/verdict.js: result.ground (prohibited / permission_required /
+  uncertain / unknown / conditions_apply / no_mapped_restriction / permitted reserved / outside_coverage),
+  result.airspace.status (restricted / authorization_required / conditional / no_mapped_restriction / unknown),
+  result.live (TFRs and weather not checked, data dates, stale flag), result.summary (title, detail, next actions).
+  "Launch OK" is gone; verdict enum kept for compatibility. Missing land or FAA layers give unknown, never
+  no_mapped (tested over 300 real points with each land layer removed).
+- Claude review: a restricted boundary within 50 m now makes ground "uncertain" even on conditions land (a
+  general state forest beside a Wild Area showed "Allowed with conditions"); near a permanent FAA restriction
+  says "Near restricted airspace", not "Time-dependent"; the no-mapped summary line says "That is not
+  permission"; added a real no-mapped point (Penns Valley farmland). 13 + 75 + 15 + 1 tests pass; browser-checked.

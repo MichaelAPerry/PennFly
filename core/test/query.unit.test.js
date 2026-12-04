@@ -2,13 +2,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildIndex, checkPoint } from '../src/query.js';
+import { GROUND_STATUS } from '../src/index.js';
+import { emptyLayers } from './fixtures/empty-layers.js';
 
 const sq = (x0, y0, s) => ({ type: 'Polygon', coordinates: [[[x0, y0], [x0 + s, y0], [x0 + s, y0 + s], [x0, y0 + s], [x0, y0]]] });
 const fc = (...features) => ({ type: 'FeatureCollection', features });
 const feat = (properties, geometry) => ({ type: 'Feature', properties, geometry });
 
 // A fake "county" covering a patch of central PA, with land parcels inside it.
-const index = buildIndex({
+const layers = {
+  ...emptyLayers,
   counties: fc(feat({ COUNTY_NAME: 'TESTCO' }, sq(-78, 40.5, 1))),
   game_lands: fc(feat({ sgl: 999 }, sq(-77.9, 40.6, 0.05))),
   state_parks: fc(
@@ -20,7 +23,8 @@ const index = buildIndex({
     feat({ SF_Name: 'Testwood', WnaType: 'Wild Area', WnaName: 'Hush Wild Area' }, sq(-77.55, 40.65, 0.05)),
     feat({ SF_Name: 'Testwood', WnaType: 'Natural Area (Proposed)', WnaName: 'Maybe NA' }, sq(-77.45, 40.65, 0.02)),
   ),
-});
+};
+const index = buildIndex(layers);
 
 const at = (lat, lon) => checkPoint({ lat, lon }, index);
 
@@ -28,6 +32,10 @@ test('state game lands are restricted and cite 58 Pa. Code 135.41', () => {
   const r = at(40.62, -77.88);
   assert.equal(r.verdict, 'restricted');
   assert.equal(r.rules[0].id, 'pgc.state_game_lands');
+  assert.equal(r.rules[0].ground_status, 'prohibited');
+  assert.equal(r.ground.status, 'prohibited');
+  assert.deepEqual(r.ground.places, ['State Game Lands #999']);
+  assert.deepEqual(r.summary.next_actions.map(action => action.kind), ['nearest', 'source', 'tfr']);
   assert.match(r.rules[0].place, /#999/);
   assert.match(r.rules[0].source.title, /135\.41/);
   assert.ok(r.rules[0].alternative);
@@ -44,6 +52,8 @@ test('one of the six flying-site parks is check-carefully, not OK', () => {
   const r = at(40.62, -77.68);
   assert.equal(r.verdict, 'check');
   assert.equal(r.rules[0].id, 'dcnr.state_park.flying_site_park');
+  assert.equal(r.ground.status, 'conditions_apply');
+  assert.equal(r.summary.status, 'conditions');
 });
 
 test('general state forest land is check-carefully', () => {
@@ -64,11 +74,15 @@ test('proposed natural area stays check-carefully and says so', () => {
   assert.ok(r.rules.some((x) => /proposed Natural Area/.test(x.summary)));
 });
 
-test('open land is OK but still carries the airspace caveat and disclaimer', () => {
+test('open land has no mapped restrictions and still carries caveats', () => {
   const r = at(41.2, -77.2);
   assert.equal(r.verdict, 'ok');
   assert.equal(r.county, 'TESTCO');
-  assert.equal(r.airspace.checked, false);
+  assert.equal(r.airspace.checked, true);
+  assert.equal(r.ground.status, 'no_mapped_restriction');
+  assert.equal(r.airspace.status, 'no_mapped_restriction');
+  assert.equal(r.summary.status, 'no_mapped');
+  assert.deepEqual(r.summary.next_actions.map(action => action.kind), ['landowner', 'tfr']);
   assert.match(r.disclaimer, /Not legal advice/);
   assert.ok(r.not_checked.length >= 3);
 });
@@ -78,6 +92,9 @@ test('a point just outside a restricted boundary is downgraded to check-carefull
   const r = at(40.5997, -77.88);
   assert.equal(r.verdict, 'check');
   assert.equal(r.near_boundaries[0].place, 'State Game Lands #999');
+  assert.equal(r.ground.status, 'uncertain');
+  assert.match(r.ground.detail, /33 m from State Game Lands #999.*Boundaries are approximate/);
+  assert.equal(r.summary.status, 'unverified');
   assert.ok(r.near_boundaries[0].distance_m <= 50);
   assert.equal(checkPoint({ lat: 40.5997, lon: -77.88 }, index, { bufferM: 10 }).verdict, 'ok');
 });
@@ -86,6 +103,9 @@ test('outside every county is reported as outside Pennsylvania', () => {
   const r = at(39.29, -76.61);
   assert.equal(r.label, 'Outside Pennsylvania');
   assert.equal(r.rules.length, 0);
+  assert.equal(r.ground.status, 'outside_coverage');
+  assert.equal(r.summary.status, 'outside');
+  assert.equal(r.airspace.status, 'unknown');
 });
 
 test('bad input throws', () => {
@@ -95,6 +115,7 @@ test('bad input throws', () => {
 // NPS: a federal fee tract is restricted, other parcels are possible inholdings, and units with no tract data are
 // treated as NPS land for the whole boundary.
 const npsIndex = buildIndex({
+  ...emptyLayers,
   counties: fc(feat({ COUNTY_NAME: 'TESTCO' }, sq(-78.2, 40.4, 1))),
   nps_boundaries: fc(
     feat({ UNIT_CODE: 'GETT', UNIT_NAME: 'Gettysburg National Military Park' }, sq(-78.0, 40.6, 0.1)),
@@ -170,5 +191,81 @@ test('a state- or city-owned tract inside an NPS unit is check-carefully with it
   const r = npsAt(40.66, -77.94);
   assert.equal(r.verdict, 'check');
   assert.equal(r.rules[0].id, 'nps.public_tract');
+  assert.equal(r.ground.status, 'permission_required');
+  assert.equal(r.summary.status, 'permission');
+  assert.deepEqual(r.summary.next_actions[0], {
+    label: 'Contact the park before launching', kind: 'source', url: r.rules[0].source.url,
+  });
   assert.match(r.rules[0].summary, /administered by the National Park Service/);
+});
+
+test('missing ground data overrides conditions and an empty match, while a known ban takes precedence', () => {
+  const { game_lands, ...incomplete } = layers;
+  const partial = buildIndex(incomplete);
+  assert.equal(GROUND_STATUS.PERMITTED, 'permitted');
+  for (const [lat, lon] of [[41.2, -77.2], [40.62, -77.68]]) {
+    const result = checkPoint({ lat, lon }, partial);
+    assert.equal(result.ground.status, 'unknown');
+    assert.match(result.ground.detail, /game_lands/);
+    assert.equal(result.summary.status, 'unverified');
+    assert.equal(result.verdict, 'check');
+  }
+  assert.equal(checkPoint({ lat: 40.62, lon: -77.78 }, partial).ground.status, 'prohibited');
+});
+
+test('missing FAA data cannot look like a clear airspace check', () => {
+  const landOnly = Object.fromEntries(Object.entries(layers).filter(([name]) => !name.startsWith('faa_')));
+  const result = checkPoint({ lat: 41.2, lon: -77.2 }, buildIndex(landOnly));
+  assert.equal(result.ground.status, 'no_mapped_restriction');
+  assert.equal(result.airspace.status, 'unknown');
+  assert.match(result.airspace.detail, /faa_class_airspace, faa_uasfm, faa_nsufr, faa_sua/);
+  assert.equal(result.summary.status, 'unverified');
+  assert.equal(result.verdict, 'check');
+});
+
+test('each required FAA layer can independently make airspace unknown', () => {
+  for (const missing of ['faa_class_airspace', 'faa_uasfm', 'faa_nsufr', 'faa_sua']) {
+    const incomplete = { ...layers };
+    delete incomplete[missing];
+    const result = checkPoint({ lat: 41.2, lon: -77.2 }, buildIndex(incomplete));
+    assert.equal(result.airspace.status, 'unknown');
+    assert.ok(result.airspace.detail.includes(missing));
+    assert.equal(result.summary.status, 'unverified');
+  }
+});
+
+test('live data goes stale at the AIRAC change or after 35 days', () => {
+  const manifest = {
+    built_at: '2026-12-04T00:00:00Z', airac_effective: '2026-11-26', airac_next: '2026-12-24',
+  };
+  const point = { lat: 41.2, lon: -77.2 };
+  const dated = buildIndex(layers, manifest);
+  const change = Date.parse(manifest.airac_next);
+  const before = checkPoint(point, dated, { now: change - 1 }).live;
+  assert.deepEqual(before, {
+    tfr: 'not_checked', weather: 'not_checked', data_built: manifest.built_at,
+    airac_effective: manifest.airac_effective, airac_next: manifest.airac_next, stale: false,
+    notes: [
+      'Temporary flight restrictions are not checked: check tfr.faa.gov or B4UFLY before every flight.',
+      'Weather is not checked.',
+    ],
+  });
+  for (const now of [change, change + 1]) {
+    const after = checkPoint(point, dated, { now }).live;
+    assert.equal(after.stale, true);
+    assert.match(after.notes[2], /chart cycle changed on 2026-12-24/);
+  }
+  const old = buildIndex(layers, { built_at: manifest.built_at });
+  const limit = Date.parse(manifest.built_at) + 35 * 86400_000;
+  assert.equal(checkPoint(point, old, { now: limit }).live.stale, false);
+  assert.match(checkPoint(point, old, { now: limit + 1 }).live.notes[2], /built more than 35 days ago/);
+});
+
+test('general state forest within the buffer of a wild area is uncertain, not "allowed with conditions"', () => {
+  const r = at(40.67, -77.5502); // about 17 m west of Hush Wild Area, on general forest land
+  assert.equal(r.rules[0].id, 'dcnr.state_forest');
+  assert.equal(r.near_boundaries[0].place, 'Hush Wild Area (Testwood State Forest)');
+  assert.equal(r.ground.status, GROUND_STATUS.UNCERTAIN);
+  assert.equal(r.summary.status, 'unverified');
+  assert.match(r.ground.detail, /Hush Wild Area/);
 });

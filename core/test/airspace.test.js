@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { FAA_LAYERS } from '../src/airspace.js';
+import { emptyLayers } from './fixtures/empty-layers.js';
 import { buildIndex, checkPoint } from '../src/index.js';
 
 const point = { lon: -77, lat: 40 };
@@ -18,7 +18,8 @@ const restricted = { TYPE_CODE: 'R', NAME: 'R-Test', CITY: 'Example', LOWER_VAL:
 const close = { ...point, lon: -76.9898 };
 const manifest = { airac_effective: '2026-11-26', airac_next: '2026-12-24' };
 function check(layers, at = point, opts) {
-  const data = Object.fromEntries(FAA_LAYERS.map(layer => [layer, fc([])]));
+  const county = { type: 'Polygon', coordinates: [[[-78, 39.8], [-76, 39.8], [-76, 40.2], [-78, 40.2], [-78, 39.8]]] };
+  const data = { ...emptyLayers, counties: fc([feature({ COUNTY_NAME: 'Test County' }, county)]) };
   for (const [layer, features] of Object.entries(layers)) data[layer] = fc(features);
   return checkPoint(at, buildIndex(data, manifest), opts);
 }
@@ -43,6 +44,7 @@ test('each surface class requires authorization, with DroneZone when there is no
     const result = check({ faa_class_airspace: [feature({ ...surface, CLASS })] });
     assert.equal(result.verdict, 'check');
     assert.equal(result.airspace.controlled, true);
+    assert.equal(result.airspace.status, 'authorization_required');
     assert.equal(result.airspace.class_at_surface, CLASS);
     assert.equal(result.airspace.laanc, null);
     assert.match(result.headline, /DroneZone/);
@@ -64,6 +66,7 @@ test('controlled airspace uses facilities and LAANC airport flags and ceiling', 
   });
   assert.match(result.rules[0].summary, /100 ft above ground here.*Part 107 pilots and recreational flyers/);
   assert.match(result.airspace.links.laanc_providers, /faa\.gov/);
+  assert.equal(result.summary.next_actions[0].url, result.airspace.links.laanc_providers);
 });
 
 test('a zero ceiling and a grid without a surface polygon still require authorization', () => {
@@ -71,6 +74,9 @@ test('a zero ceiling and a grid without a surface polygon still require authoriz
   assert.equal(result.airspace.class_at_surface, 'C');
   assert.equal(result.airspace.controlled, true);
   assert.equal(result.airspace.laanc.ceiling_ft, 0);
+  assert.deepEqual(result.summary.next_actions[0], {
+    label: 'Request authorization in FAA DroneZone', kind: 'laanc', url: result.airspace.links.dronezone,
+  });
   assert.match(result.rules[0].summary, /can't auto-approve.*DroneZone/);
   const unavailable = check({ faa_uasfm: [feature({ ...grid, APT1_LAANC: 0 })] });
   assert.match(unavailable.headline, /DroneZone/);
@@ -97,6 +103,7 @@ test('part-time restrictions are restricted during the published window and chec
   for (const [now, verdict] of [[999, 'check'], [1000, 'restricted'], [1500, 'restricted'], [2000, 'restricted'], [2001, 'check']]) {
     const result = check(layers, point, { now });
     assert.equal(result.verdict, verdict);
+    assert.equal(result.airspace.status, verdict === 'restricted' ? 'restricted' : 'conditional');
     assert.match(result.rules[0].summary, /00:00:01.000Z.*00:00:02.000Z/);
   }
   assert.equal(check(layers, close, { now: 1500 }).verdict, 'check');
@@ -113,6 +120,10 @@ test('both permanent security and low restricted SUA boundaries use the buffer',
     assert.equal(check(layers).verdict, 'restricted');
     const near = check(layers, close);
     assert.equal(near.verdict, 'check');
+    assert.equal(near.airspace.status, 'conditional');
+    assert.equal(near.airspace.title, 'Near restricted airspace');
+    assert.equal(near.ground.status, 'no_mapped_restriction');
+    assert.match(near.airspace.detail, /\d+ m from .*Boundaries are approximate/);
     assert.equal(near.near_boundaries[0].rule_id, id);
     assert.equal(check(layers, close, { bufferM: 0 }).verdict, 'ok');
   }

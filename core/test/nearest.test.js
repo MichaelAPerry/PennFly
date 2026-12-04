@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildIndex, checkPoint, nearestAlternative } from '../src/index.js';
 import { loadIndex } from '../src/node.js';
+import { emptyLayers } from './fixtures/empty-layers.js';
 
 const origin = { lat: 40.75, lon: -77.75 };
 
@@ -20,10 +21,14 @@ function square(west, south, east, north, properties = {}) {
   };
 }
 
+const coverage = {
+  ...emptyLayers,
+  counties: square(-78, 40.5, -77.5, 41, { COUNTY_NAME: 'Test County' }),
+};
 const game_lands = square(-77.7525, 40.7475, -77.7475, 40.7525, { sgl: 123 });
 
 test('finds a check spot beyond the square and an OK spot beyond its buffer', () => {
-  const index = buildIndex({ game_lands });
+  const index = buildIndex({ ...coverage, game_lands });
   assert.equal(checkPoint(origin, index).verdict, 'restricted');
   const result = nearestAlternative(index, origin, { stepM: 25, maxM: 500 });
   assert.equal(result.not_restricted.result.verdict, 'check');
@@ -34,7 +39,7 @@ test('finds a check spot beyond the square and an OK spot beyond its buffer', ()
 });
 
 test('returns nulls when the search stays restricted, including the partial final ring', () => {
-  const index = buildIndex({ game_lands });
+  const index = buildIndex({ ...coverage, game_lands });
   assert.deepEqual(nearestAlternative(index, origin, { maxM: 175 }), {
     ok: null, not_restricted: null, searched_m: 175, step_m: 100,
   });
@@ -42,6 +47,7 @@ test('returns nulls when the search stays restricted, including the partial fina
 
 test('keeps the nearest check result while searching farther for OK', () => {
   const index = buildIndex({
+    ...coverage,
     game_lands,
     faa_class_airspace: square(-77.755, 40.745, -77.745, 40.755, {
       CLASS: 'D', LOWER_CODE: 'SFC', LOWER_VAL: 0, NAME: 'Test Airport',
@@ -56,7 +62,7 @@ test('keeps the nearest check result while searching farther for OK', () => {
 
 test('skips points outside Pennsylvania even if they would be the first check result', () => {
   const counties = square(-77.751, 40.749, -77.749, 40.751, { COUNTY_NAME: 'Test County' });
-  const index = buildIndex({ counties, game_lands });
+  const index = buildIndex({ ...coverage, counties, game_lands });
   const result = nearestAlternative(index, origin, { maxM: 500 });
   assert.equal(result.ok, null);
   assert.equal(result.not_restricted, null);

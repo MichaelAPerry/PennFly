@@ -1,6 +1,7 @@
 import { candidates } from './grid.js';
 import { distanceToBoundaryM, inBbox, pointDistanceM, pointInGeometry } from './geo.js';
 import { SOURCES, VERDICT } from './rules.js';
+import { airspaceAssessment, REQUIRED_FAA_LAYERS } from './verdict.js';
 
 export const STADIUM_RADIUS_M = 5556;
 export const FAA_LAYERS = [
@@ -85,18 +86,22 @@ export function checkAirspace(index, lon, lat, { inPA, bufferM, now }) {
   const near = [];
   const overhead = [];
   const checked = inPA && FAA_LAYERS.every(layer => layer in layers);
+  const missing = REQUIRED_FAA_LAYERS.filter(layer => !Object.hasOwn(layers, layer));
   const airspace = {
     checked, class_at_surface: null, controlled: null, facility: { names: [], icao: [] }, laanc: null,
     overhead, links: LINKS, airac: { effective: manifest?.airac_effective ?? null, next: manifest?.airac_next ?? null },
   };
-  if (!inPA) return { airspace, rules, near };
+  if (!inPA) {
+    Object.assign(airspace, airspaceAssessment(missing, rules, near, inPA));
+    return { airspace, rules, near };
+  }
 
   const contains = ({ f, bbox }) => inBbox(lon, lat, bbox) && pointInGeometry(lon, lat, f.geometry);
   const surface = candidates(index, 'faa_class_airspace', lon, lat).filter(({ f, bbox }) =>
     surfaceFloor(f.properties, 0) && CLASSES.includes(f.properties.CLASS) && contains({ f, bbox }));
   const cell = candidates(index, 'faa_uasfm', lon, lat).find(contains)?.f.properties;
   const surfaceClass = CLASSES.find(c => surface.some(({ f }) => f.properties.CLASS === c));
-  airspace.controlled = Boolean(surfaceClass || cell) || (checked ? false : null);
+  airspace.controlled = Boolean(surfaceClass || cell) || (missing.length ? null : false);
   airspace.class_at_surface = surfaceClass ?? (CLASSES.includes(cell?.AIRSPACE_1) ? cell.AIRSPACE_1 : null);
   if (cell) airspace.laanc = {
     ceiling_ft: cell.CEILING == null || cell.CEILING === '' ? null : Number(cell.CEILING),
@@ -137,7 +142,7 @@ export function checkAirspace(index, lon, lat, { inPA, bufferM, now }) {
       const place = `Restricted area ${p.NAME}${p.CITY ? ` (${p.CITY})` : ''}`;
       applyRestriction(entry, {
         id: 'faa.sua.restricted', layer: 'faa_sua', place, verdict: VERDICT.RESTRICTED,
-        summary: `${place} reaches the surface. Drone flight is prohibited when it is active (${p.TIMESOFUSE || 'published schedule unavailable'}; other times by NOTAM). Don't fly unless the controlling agency confirms it's inactive.`,
+        summary: `${place} reaches the surface and prohibits drone flight when active (${p.TIMESOFUSE || 'published schedule unavailable'}; other times by NOTAM). Don't fly unless the controlling agency confirms it's inactive.`,
         quote: null, alternative: p.CONT_AGENT || null, source: SOURCES.faa_sua,
       });
     } else if (contains(entry)) overhead.push(p);
@@ -151,9 +156,11 @@ export function checkAirspace(index, lon, lat, { inPA, bufferM, now }) {
       quote: null, alternative: null, source: SOURCES.faa_stadium,
     });
   }
-  if (checked && !airspace.controlled) {
+  near.sort((a, b) => a.distance_m - b.distance_m);
+  if (!missing.length && !airspace.controlled) {
     airspace.class_at_surface = 'G';
     if (!rules.length && !near.length) airspace.note = 'Class G (uncontrolled) at the surface up to the floor of controlled airspace above. No FAA authorization needed to fly at or below 400 ft here, but check TFRs.';
   }
+  Object.assign(airspace, airspaceAssessment(missing, rules, near, inPA));
   return { airspace, rules, near };
 }

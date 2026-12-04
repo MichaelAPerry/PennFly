@@ -4,7 +4,18 @@
 
 export const VERDICT = Object.freeze({ OK: 'ok', CHECK: 'check', RESTRICTED: 'restricted' });
 export const VERDICT_RANK = { ok: 0, check: 1, restricted: 2 };
-export const VERDICT_LABEL = { ok: 'Launch OK', check: 'Check carefully', restricted: 'Restricted' };
+export const VERDICT_LABEL = { ok: 'No mapped restrictions', check: 'Check carefully', restricted: 'Restricted' };
+
+export const GROUND_STATUS = Object.freeze({
+  PROHIBITED: 'prohibited',
+  PERMISSION_REQUIRED: 'permission_required',
+  UNCERTAIN: 'uncertain',
+  UNKNOWN: 'unknown',
+  CONDITIONS_APPLY: 'conditions_apply',
+  NO_MAPPED_RESTRICTION: 'no_mapped_restriction',
+  PERMITTED: 'permitted',
+  OUTSIDE_COVERAGE: 'outside_coverage',
+});
 
 export const SOURCES = {
   pgc_135_41: {
@@ -75,6 +86,7 @@ export const DRONE_SITE_PARKS = Object.freeze([
 
 const sgl = (p) => ({
   id: 'pgc.state_game_lands',
+  ground_status: GROUND_STATUS.PROHIBITED,
   verdict: VERDICT.RESTRICTED,
   layer: 'game_lands',
   place: `State Game Lands #${p.sgl}`,
@@ -92,6 +104,7 @@ const park = (p) => {
   if (DRONE_SITE_PARKS.includes(p.PARK_NAME)) {
     return {
       id: 'dcnr.state_park.flying_site_park',
+      ground_status: GROUND_STATUS.CONDITIONS_APPLY,
       verdict: VERDICT.CHECK,
       layer: 'state_parks',
       place: name,
@@ -106,6 +119,7 @@ const park = (p) => {
   }
   return {
     id: 'dcnr.state_park',
+    ground_status: GROUND_STATUS.PROHIBITED,
     verdict: VERDICT.RESTRICTED,
     layer: 'state_parks',
     place: name,
@@ -126,6 +140,7 @@ const forest = (p) => {
     const area = p.WnaName && p.WnaName !== 'NA' ? p.WnaName : `a designated ${wna}`;
     return {
       id: 'dcnr.state_forest.wild_natural_area',
+      ground_status: GROUND_STATUS.PROHIBITED,
       verdict: VERDICT.RESTRICTED,
       layer: 'state_forests',
       place: `${area} (${sf})`,
@@ -141,6 +156,7 @@ const forest = (p) => {
   const proposed = wna.includes('Proposed') ? ` This parcel is a proposed ${wna.replace(' (Proposed)', '')}; treat it as closed until the district office says otherwise.` : '';
   return {
     id: 'dcnr.state_forest',
+    ground_status: GROUND_STATUS.CONDITIONS_APPLY,
     verdict: VERDICT.CHECK,
     layer: 'state_forests',
     place: `${sf}${p.DistrictName ? `, ${p.DistrictName} district` : ''}`,
@@ -162,6 +178,7 @@ const npsUnitName = (p, index) => {
 
 const npsRestricted = (name, layer, note = '') => ({
   id: 'nps.federal_land',
+  ground_status: GROUND_STATUS.PROHIBITED,
   verdict: VERDICT.RESTRICTED,
   layer,
   place: name,
@@ -176,6 +193,7 @@ const npsRestricted = (name, layer, note = '') => ({
 
 const npsInholding = (name, layer) => ({
   id: 'nps.inholding',
+  ground_status: GROUND_STATUS.PERMISSION_REQUIRED,
   verdict: VERDICT.CHECK,
   layer,
   place: name,
@@ -212,6 +230,7 @@ const npsTract = (p, index) => {
 // where the NPS ban applies; some is ordinary state land the park boundary crosses (much of the Appalachian Trail).
 const npsPublicTract = (name) => ({
   id: 'nps.public_tract',
+  ground_status: GROUND_STATUS.PERMISSION_REQUIRED,
   verdict: VERDICT.CHECK,
   layer: 'nps_tracts',
   place: name,
@@ -236,12 +255,12 @@ export const RULE_FOR_LAYER = {
 /** Shown when no state or NPS land rule applies. */
 export const NO_STATE_RULE = {
   id: 'none.state_land',
+  ground_status: GROUND_STATUS.NO_MAPPED_RESTRICTION,
   verdict: VERDICT.OK,
   layer: null,
   place: null,
   summary:
-    'No Pennsylvania state game land, state park, state forest or National Park Service launch rule applies at this spot. ' +
-    'You still need the landowner\'s permission, must follow any local ordinance, and must follow FAA airspace rules.',
+    "PennFly found no state or National Park Service rule here. That is not permission: this may be private land or land PennFly has no data for. You need the landowner's permission.",
   quote: null,
   alternative: null,
   source: null,
@@ -260,4 +279,4 @@ export const NOT_CHECKED = [
 ];
 
 export const ALTERNATIVE_SITE_CAUTION = "It may be private property, water, a road or otherwise unsuitable: you still need the landowner's permission and a safe launch site.";
-export const ALTERNATIVE_CAVEAT = `PennFly found no land or airspace restriction at this spot. ${ALTERNATIVE_SITE_CAUTION}`;
+export const ALTERNATIVE_CAVEAT = `PennFly found no mapped ground or airspace restriction at this spot. ${ALTERNATIVE_SITE_CAUTION}`;

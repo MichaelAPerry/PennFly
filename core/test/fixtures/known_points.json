@@ -8,7 +8,10 @@
       "verdict": "restricted",
       "rule": "pgc.state_game_lands",
       "place": "State Game Lands #176",
-      "county": "CENTRE"
+      "county": "CENTRE",
+      "ground_status": "prohibited",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "dont_launch"
     },
     {
       "name": "SGL 211, Stony Valley (Dauphin Co.)",
@@ -16,7 +19,10 @@
       "lon": -76.67139,
       "verdict": "restricted",
       "rule": "pgc.state_game_lands",
-      "place": "State Game Lands #211"
+      "place": "State Game Lands #211",
+      "ground_status": "prohibited",
+      "airspace_status": "restricted",
+      "summary_status": "dont_launch"
     },
     {
       "name": "SGL 247 (Armstrong Co.)",
@@ -24,7 +30,10 @@
       "lon": -79.57819,
       "verdict": "restricted",
       "rule": "pgc.state_game_lands",
-      "place": "State Game Lands #247"
+      "place": "State Game Lands #247",
+      "ground_status": "prohibited",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "dont_launch"
     },
     {
       "name": "Ricketts Glen State Park, Falls Trail",
@@ -32,7 +41,10 @@
       "lon": -76.2733,
       "verdict": "restricted",
       "rule": "dcnr.state_park",
-      "place": "Ricketts Glen State Park"
+      "place": "Ricketts Glen State Park",
+      "ground_status": "prohibited",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "dont_launch"
     },
     {
       "name": "Presque Isle State Park",
@@ -40,14 +52,20 @@
       "lon": -80.11,
       "verdict": "restricted",
       "rule": "dcnr.state_park",
-      "county": "ERIE"
+      "county": "ERIE",
+      "ground_status": "prohibited",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "dont_launch"
     },
     {
       "name": "Leonard Harrison State Park, Pine Creek Gorge",
       "lat": 41.697,
       "lon": -77.454,
       "verdict": "restricted",
-      "rule": "dcnr.state_park"
+      "rule": "dcnr.state_park",
+      "ground_status": "prohibited",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "dont_launch"
     },
     {
       "name": "Beltzville State Park (has a flying site)",
@@ -55,7 +73,10 @@
       "lon": -75.6267,
       "verdict": "check",
       "rule": "dcnr.state_park.flying_site_park",
-      "place": "Beltzville State Park"
+      "place": "Beltzville State Park",
+      "ground_status": "conditions_apply",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "conditions"
     },
     {
       "name": "Prompton State Park (has a flying site)",
@@ -63,28 +84,40 @@
       "lon": -75.33845,
       "verdict": "check",
       "rule": "dcnr.state_park.flying_site_park",
-      "place": "Prompton State Park"
+      "place": "Prompton State Park",
+      "ground_status": "conditions_apply",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "conditions"
     },
     {
       "name": "Quehanna Wild Area",
       "lat": 41.17,
       "lon": -78.2,
       "verdict": "restricted",
-      "rule": "dcnr.state_forest.wild_natural_area"
+      "rule": "dcnr.state_forest.wild_natural_area",
+      "ground_status": "prohibited",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "dont_launch"
     },
     {
       "name": "Thickhead Wild Area, Rothrock SF",
       "lat": 40.73,
       "lon": -77.75,
       "verdict": "restricted",
-      "rule": "dcnr.state_forest.wild_natural_area"
+      "rule": "dcnr.state_forest.wild_natural_area",
+      "ground_status": "prohibited",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "dont_launch"
     },
     {
       "name": "Rothrock State Forest, general land",
       "lat": 40.68665,
       "lon": -77.71161,
       "verdict": "check",
-      "rule": "dcnr.state_forest"
+      "rule": "dcnr.state_forest",
+      "ground_status": "conditions_apply",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "conditions"
     },
     {
       "name": "Beaver Stadium lot (no land rule; Class D + stadium warning)",
@@ -92,7 +125,10 @@
       "lon": -77.8561,
       "verdict": "check",
       "rule": "none.state_land",
-      "county": "CENTRE"
+      "county": "CENTRE",
+      "ground_status": "no_mapped_restriction",
+      "airspace_status": "authorization_required",
+      "summary_status": "permission"
     },
     {
       "name": "PA Capitol, Harrisburg (no land rule; Capital City Class D)",
@@ -102,7 +138,10 @@
       "rule": "none.state_land",
       "county": "DAUPHIN",
       "airspace_class": "D",
-      "laanc_ceiling_ft": 200
+      "laanc_ceiling_ft": 200,
+      "ground_status": "no_mapped_restriction",
+      "airspace_status": "authorization_required",
+      "summary_status": "permission"
     },
     {
       "name": "Baltimore, MD (outside PA)",
@@ -110,7 +149,10 @@
       "lon": -76.61,
       "verdict": "check",
       "rule": null,
-      "county": null
+      "county": null,
+      "ground_status": "outside_coverage",
+      "airspace_status": "unknown",
+      "summary_status": "outside"
     },
     {
       "name": "Gettysburg, High Water Mark (federal fee tract)",
@@ -119,7 +161,10 @@
       "verdict": "restricted",
       "rule": "nps.federal_land",
       "place": "Gettysburg National Military Park",
-      "county": "ADAMS"
+      "county": "ADAMS",
+      "ground_status": "prohibited",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "dont_launch"
     },
     {
       "name": "Valley Forge, National Memorial Arch",
@@ -127,7 +172,10 @@
       "lon": -75.4275,
       "verdict": "restricted",
       "rule": "nps.federal_land",
-      "place": "Valley Forge National Historical Park"
+      "place": "Valley Forge National Historical Park",
+      "ground_status": "prohibited",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "dont_launch"
     },
     {
       "name": "Delaware Water Gap NRA, Dingmans Falls (no tract data: whole unit)",
@@ -136,14 +184,20 @@
       "verdict": "restricted",
       "rule": "nps.federal_land",
       "place": "Delaware Water Gap National Recreation Area",
-      "county": "PIKE"
+      "county": "PIKE",
+      "ground_status": "prohibited",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "dont_launch"
     },
     {
       "name": "Flight 93 National Memorial",
       "lat": 40.0517,
       "lon": -78.9044,
       "verdict": "restricted",
-      "rule": "nps.federal_land"
+      "rule": "nps.federal_land",
+      "ground_status": "prohibited",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "dont_launch"
     },
     {
       "name": "Upper Delaware, private parcel at Lackawaxen",
@@ -151,14 +205,20 @@
       "lon": -74.987,
       "verdict": "check",
       "rule": "nps.inholding",
-      "place": "Upper Delaware Scenic and Recreational River"
+      "place": "Upper Delaware Scenic and Recreational River",
+      "ground_status": "permission_required",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "permission"
     },
     {
       "name": "Independence Hall (city-owned NPS parcel; FAA Independence Mall security restriction)",
       "lat": 39.9489,
       "lon": -75.15,
       "verdict": "restricted",
-      "rule": "nps.public_tract"
+      "rule": "nps.public_tract",
+      "ground_status": "permission_required",
+      "airspace_status": "restricted",
+      "summary_status": "dont_launch"
     },
     {
       "name": "Philadelphia Intl terminal (Class B, LAANC ceiling 0)",
@@ -167,7 +227,10 @@
       "verdict": "check",
       "rule": "faa.controlled",
       "airspace_class": "B",
-      "laanc_ceiling_ft": 0
+      "laanc_ceiling_ft": 0,
+      "ground_status": "no_mapped_restriction",
+      "airspace_status": "authorization_required",
+      "summary_status": "permission"
     },
     {
       "name": "Tinicum, 3 mi west of PHL (Class B, LAANC 100 ft)",
@@ -176,7 +239,10 @@
       "verdict": "check",
       "rule": "faa.controlled",
       "airspace_class": "B",
-      "laanc_ceiling_ft": 100
+      "laanc_ceiling_ft": 100,
+      "ground_status": "no_mapped_restriction",
+      "airspace_status": "authorization_required",
+      "summary_status": "permission"
     },
     {
       "name": "Harrisburg Intl (Class C)",
@@ -184,7 +250,10 @@
       "lon": -76.7634,
       "verdict": "check",
       "rule": "faa.controlled",
-      "airspace_class": "C"
+      "airspace_class": "C",
+      "ground_status": "no_mapped_restriction",
+      "airspace_status": "authorization_required",
+      "summary_status": "permission"
     },
     {
       "name": "State College Regional airport (Class D)",
@@ -193,7 +262,10 @@
       "verdict": "check",
       "rule": "faa.controlled",
       "airspace_class": "D",
-      "laanc_ceiling_ft": 0
+      "laanc_ceiling_ft": 0,
+      "ground_status": "no_mapped_restriction",
+      "airspace_status": "authorization_required",
+      "summary_status": "permission"
     },
     {
       "name": "Beaver Stadium (Class D 250 ft + stadium TFR warning)",
@@ -202,28 +274,40 @@
       "verdict": "check",
       "rule": "faa.stadium",
       "airspace_class": "D",
-      "laanc_ceiling_ft": 250
+      "laanc_ceiling_ft": 250,
+      "ground_status": "no_mapped_restriction",
+      "airspace_status": "authorization_required",
+      "summary_status": "permission"
     },
     {
       "name": "Letterkenny Army Depot (national security restriction)",
       "lat": 40.02077,
       "lon": -77.69888,
       "verdict": "restricted",
-      "rule": "faa.nsufr"
+      "rule": "faa.nsufr",
+      "ground_status": "no_mapped_restriction",
+      "airspace_status": "restricted",
+      "summary_status": "dont_launch"
     },
     {
       "name": "USP Allenwood (national security restriction)",
       "lat": 41.13042,
       "lon": -76.92465,
       "verdict": "restricted",
-      "rule": "faa.nsufr"
+      "rule": "faa.nsufr",
+      "ground_status": "no_mapped_restriction",
+      "airspace_status": "restricted",
+      "summary_status": "dont_launch"
     },
     {
       "name": "Fort Indiantown Gap, R-5802B (restricted area to the surface)",
       "lat": 40.42834,
       "lon": -76.67831,
       "verdict": "restricted",
-      "rule": "faa.sua.restricted"
+      "rule": "faa.sua.restricted",
+      "ground_status": "no_mapped_restriction",
+      "airspace_status": "restricted",
+      "summary_status": "dont_launch"
     },
     {
       "name": "PNC Park area, downtown Pittsburgh (Class G under the Class B shelf, stadium warning)",
@@ -231,7 +315,10 @@
       "lon": -79.9959,
       "verdict": "check",
       "rule": "faa.stadium",
-      "airspace_class": "G"
+      "airspace_class": "G",
+      "ground_status": "no_mapped_restriction",
+      "airspace_status": "conditional",
+      "summary_status": "conditions"
     },
     {
       "name": "Independence Mall security restriction",
@@ -239,7 +326,21 @@
       "lon": -75.15,
       "verdict": "restricted",
       "rule": "faa.nsufr",
-      "place": "Independence Mall"
+      "place": "Independence Mall",
+      "ground_status": "permission_required",
+      "airspace_status": "restricted",
+      "summary_status": "dont_launch"
+    },
+    {
+      "name": "Penns Valley farmland (private land, Class G: no mapped restrictions is not permission)",
+      "lat": 40.87,
+      "lon": -77.45,
+      "verdict": "ok",
+      "county": "CENTRE",
+      "airspace_class": "G",
+      "ground_status": "no_mapped_restriction",
+      "airspace_status": "no_mapped_restriction",
+      "summary_status": "no_mapped"
     }
   ]
 }

@@ -10,7 +10,7 @@
 
 Airspace apps are good at airspace. In Pennsylvania the rule that catches most people is about the ground you
 take off from: State Game Lands ban drones outright, most state parks do too, and parts of the state forests are
-closed to them. PennFly checks a point against those land boundaries and published FAA airspace data, then gives you one verdict with the applicable rules and sources.
+closed to them. PennFly checks a point against those land boundaries and published FAA airspace data, then shows ground rules, airspace, live-condition checks and a summary with the applicable sources.
 
 I wrote the spec and made the calls; Claude Code did most of the build.
 
@@ -28,27 +28,39 @@ I wrote the spec and made the calls; Claude Code did most of the build.
 
 ## What the verdicts mean
 
-| Where you are | Verdict | The rule |
-|---|---|---|
-| State Game Lands | **Restricted** | 58 Pa. Code § 135.41(c)(23): no operating, controlling, retrieving or launching an unmanned aerial vehicle "on or from" game lands without the Director's written permission. |
-| A state park | **Restricted** | DCNR restricts drones at every state park location except designated flying sites in six parks. |
-| Beltzville, Benjamin Rush, Hillman, Lackawanna, Prompton or Tuscarora State Park | **Check carefully** | Only that park's designated flying site is open, so call the park office. (PennFly does not map the flying sites yet.) |
-| A state forest Wild Area or Natural Area | **Restricted** | DCNR's UAS policy: drones "cannot take off from, land in, or be operated from designated Natural and Wild Areas." |
-| Other state forest land | **Check carefully** | DCNR's guidelines allow recreational flying, ask you to check with the district office, and require a Commercial Activities Agreement for commercial flights. |
-| Inside a National Park Service unit on NPS-owned (federal fee) land, or in a unit with no published tract data | **Restricted** | NPS Policy Memorandum 14-05, under 36 CFR 1.5: the National Park Service prohibits launching, landing or operating unmanned aircraft on lands and waters it administers unless the superintendent approves in writing. |
-| Inside a National Park Service unit on state- or city-owned land | **Check carefully** | Some of these parcels are NPS-administered (Independence Hall is city-owned), where the ban applies. Don't launch unless the park says the parcel isn't NPS-administered. |
-| Inside a National Park Service unit on private or less-than-fee land | **Check carefully** | NPS bans drones on land and water it administers; private land needs the owner's permission. Contact the park. |
-| National Security UAS Flight Restriction | **Restricted** | The FAA prohibits drone flight from the surface through 400 ft AGL. |
-| Part-time national security restriction | **Restricted** during the published window, **Check carefully** otherwise | Check the published active times. |
-| Restricted special use airspace with a floor at or below 400 ft AGL | **Restricted** | Drone flights are prohibited while the area is active. Check with the controlling agency. |
-| Controlled airspace at the surface or a UAS Facility Map cell | **Check carefully** | FAA authorization is required. Use an FAA-approved LAANC provider where available or FAA DroneZone. A 0 ft ceiling rules out automatic LAANC approval. |
-| Within 3 nautical miles of a listed stadium | **Check carefully** | Eligible events bring temporary flight restrictions. Check current TFRs. |
-| No applicable land or FAA restriction and Class G at the surface | **Launch OK** | Check current TFRs and local rules, and get the landowner's permission. |
-| Within 50 m of a restricted boundary | **Check carefully** at least | The boundary data is approximate, so PennFly won't call a spot that close OK. |
+| Ground status | What PennFly found |
+|---|---|
+| **Launching not allowed** | A State Game Land, most state parks, a state forest Wild or Natural Area, or National Park Service land. |
+| **Permission needed** | An NPS public tract or possible inholding where you need to confirm who administers the parcel and get permission. |
+| **Near a restricted boundary** | Within 50 m of a mapped restricted parcel. The boundaries are approximate. |
+| **Ground rules unknown** | A required ground layer is missing. |
+| **Allowed with conditions** | General state forest land or a state park with a designated flying site. Check with the forest district or park office. The six flying sites themselves are currently unmapped. |
+| **No mapped ground restriction** | The loaded state and NPS layers show no applicable rule. |
+| **Permitted** | Reserved for future verified flying sites. |
+| **Outside Pennsylvania** | Beyond PennFly's coverage. |
 
-A note on state forests: the original brief assumed state forests banned drones by default. DCNR's published
-policy doesn't. It allows recreational flying on general state forest land and closes Wild and Natural Areas,
-so that's what PennFly does.
+| Airspace status | What PennFly found |
+|---|---|
+| **Restricted airspace** | An active national security UAS restriction or a low restricted special use area. Check the controlling agency's schedule for special use airspace. |
+| **FAA authorization needed** | Controlled airspace at the surface or a UAS Facility Map cell. A ceiling of 0 ft requires a request through FAA DroneZone. |
+| **Time-dependent restriction** | A part-time national security restriction outside its active window, a stadium warning, or a nearby restricted airspace boundary. |
+| **No mapped airspace restriction** | Class G at the surface with the required FAA layers available. Check current TFRs. |
+| **Airspace not checked** | Required FAA data is missing or the point is outside coverage. |
+
+The summary gives the first applicable title in this order.
+
+| Summary title | When it applies |
+|---|---|
+| **Outside Pennsylvania** | The point is outside coverage. |
+| **Don't launch here** | Launching is prohibited on the ground or the airspace is restricted. |
+| **Permission needed** | You need ground permission or FAA authorization. |
+| **Not confirmed** | The ground is near a restricted boundary, or ground rules or airspace are unknown. |
+| **Rules apply here** | Ground conditions or a conditional airspace restriction apply. |
+| **No mapped restrictions** | Neither loaded set of layers shows an applicable restriction. |
+
+“No mapped restriction” describes what the available maps show. Your spot could be private land, an Army Corps
+lake, or other property PennFly has no data for. You still need the landowner's permission. PennFly shows the
+data build date and warns when it may be stale. Check live TFRs and weather before every flight.
 
 ## Layout
 
@@ -160,7 +172,7 @@ Rules, checked 2026-12-03:
 - Other federal land (for example military installations and lands managed by other federal agencies), county and
   municipal parks, and local ordinances.
 - Where exactly the six state-park flying sites are. DCNR doesn't publish their geometry, so those parks say
-  "check carefully" across the whole park.
+  "Allowed with conditions" across the whole park.
 - Private land: you need the owner's permission.
 
 ## License
